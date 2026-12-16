@@ -7,23 +7,28 @@ export default {
   ],
   theme: {
     extend: {
-      colors: {
-        steiBg: '#202838',
-        steiBorder: '#d86b18',
-        steiOrange: '#ff7300',
-        steiRss: '#ff6b00',
-        steiText: '#f2f2f2',
-        steiDesc: '#e0e0e0',
-        steiMuted: '#d6d6d6',
-      },
       screens: {
         xs: '480px',
       },
       fontFamily: {
-        mono: ['var(--font-mono)', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', '"Liberation Mono"', '"Courier New"', 'monospace'],
-        heading: ['var(--font-heading)', 'Poppins', 'sans-serif'],
-        brand: ['var(--font-brand)', '"Rock Salt"', 'cursive'],
-      }
+        sans: ['var(--font-sans)', 'Inter', 'system-ui', '-apple-system', 'sans-serif'],
+        heading: ['var(--font-heading)', '"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif'],
+        mono: ['var(--font-mono)', '"IBM Plex Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+      },
+      keyframes: {
+        fadeUp: {
+          '0%': { opacity: '0', transform: 'translateY(8px)' },
+          '100%': { opacity: '1', transform: 'translateY(0)' },
+        },
+        fadeIn: {
+          '0%': { opacity: '0' },
+          '100%': { opacity: '1' },
+        },
+      },
+      animation: {
+        'fade-up': 'fadeUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+        'fade-in': 'fadeIn 0.2s ease-out forwards',
+      },
     },
   },
   plugins: [],

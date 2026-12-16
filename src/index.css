@@ -7,87 +7,113 @@ html {
 }
 
 :root {
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-  --font-heading: "Poppins", sans-serif;
-  --font-brand: "Rock Salt", cursive;
-  font-family: var(--font-mono);
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-heading: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: var(--font-sans);
   font-size: 16px;
   color-scheme: dark;
 }
 
+html[data-theme="paper"] {
+  color-scheme: light;
+}
+
 body {
   background-color: #202838;
-  color: #f2f2f2;
+  color: #edf2f7;
   margin: 0;
   padding: 0;
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
-  font-family: var(--font-mono);
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-family: var(--font-sans);
   font-size: 16px;
+  transition: background-color 0.25s ease, color 0.25s ease;
 }
 
-.font-mono {
-  font-family: var(--font-mono);
+html[data-theme="paper"] body {
+  background-color: #fafafa;
+  color: #111827;
+}
+
+.font-sans {
+  font-family: var(--font-sans);
 }
 
 .font-heading {
   font-family: var(--font-heading);
 }
 
-.font-brand {
-  font-family: var(--font-brand);
+.font-mono {
+  font-family: var(--font-mono);
 }
 
-/* Subtle dev tool background grid */
-.bg-dev-grid {
-  background-size: 40px 40px;
-  background-image: 
-    linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+/* Refined architectural dot/grid background for subtle surface texture */
+.bg-architect-grid-dark {
+  background-image:
+    radial-gradient(ellipse 80% 45% at 50% -10%, rgba(56, 189, 248, 0.09), transparent 65%),
+    linear-gradient(to right, rgba(255, 255, 255, 0.028) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.028) 1px, transparent 1px);
+  background-size: 100% 100%, 48px 48px, 48px 48px;
+  background-position: top center, top center, top center;
+  background-repeat: no-repeat, repeat, repeat;
 }
 
-/* Blinking terminal cursor animation */
+.bg-architect-grid-light {
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(2, 132, 199, 0.055), transparent 65%),
+    linear-gradient(to right, rgba(15, 23, 42, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 23, 42, 0.03) 1px, transparent 1px);
+  background-size: 100% 100%, 48px 48px, 48px 48px;
+  background-position: top center, top center, top center;
+  background-repeat: no-repeat, repeat, repeat;
+}
+
+/* Crisp terminal caret blink */
 @keyframes blink {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0; }
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
 }
 
 .animate-cursor {
-  animation: blink 1s infinite;
+  animation: blink 1s step-end infinite;
 }
 
-/* Pulse glow for status indicators */
-@keyframes pulseGlow {
-  0%, 100% { opacity: 0.4; transform: scale(1); }
-  50% { opacity: 0.8; transform: scale(1.08); }
-}
-
-.animate-pulse-glow {
-  animation: pulseGlow 3s ease-in-out infinite;
-}
-
-/* Custom scrollbar for terminal elements */
+/* Custom sleek scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
+
 ::-webkit-scrollbar-track {
-  background: #1a202d;
+  background: transparent;
 }
+
 ::-webkit-scrollbar-thumb {
-  background: #2f3a4e;
-  border-radius: 3px;
+  background: rgba(148, 163, 184, 0.25);
+  border-radius: 9999px;
 }
+
 ::-webkit-scrollbar-thumb:hover {
-  background: #38bdf8;
+  background: rgba(56, 189, 248, 0.55);
+}
+
+html[data-theme="paper"] ::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.25);
+}
+
+html[data-theme="paper"] ::-webkit-scrollbar-thumb:hover {
+  background: rgba(2, 132, 199, 0.5);
 }
 
 ::selection {
-  background: rgba(56, 189, 248, 0.35);
-  color: #ffffff;
+  background: rgba(56, 189, 248, 0.25);
+  color: inherit;
 }
 
-/* Responsive GitHub Activity Calendar - Fits full width without scrolling/sliding on mobile */
+/* Responsive GitHub Activity Calendar */
 .github-calendar-responsive .react-activity-calendar__scroll-container {
   overflow-x: visible !important;
   overflow-y: visible !important;
@@ -101,3 +127,14 @@ body {
   display: block;
 }
 
+/* Respect reduced motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-fade-up,
+  .animate-fade-in,
+  .animate-cursor {
+    animation: none !important;
+  }
+}

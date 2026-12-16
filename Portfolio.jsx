@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import {
   Search,
   Sun,
@@ -13,11 +13,12 @@ import {
   Rss,
   Workflow,
   Boxes,
-  Play,
   FileText,
-  CheckCircle2,
-  AlertCircle,
+  Check,
+  Copy,
   Terminal,
+  GraduationCap,
+  Code2,
 } from 'lucide-react';
 import { GitHubCalendar } from 'react-github-calendar';
 import TechStackSection from './src/TechStack.jsx';
@@ -35,7 +36,7 @@ const PROFILE = {
   githubUsername: 'mubashir-riaz', // <-- PUT YOUR GITHUB USERNAME FOR CONTRIBUTIONS HERE
   linkedin: 'https://www.linkedin.com/in/mubashir-riaz-51a881424/',
   descriptionLines: [
-    'AI Backend Engineer building intelligent systems.',
+    'AI Backend Engineer',
     'Every commit lands on GitHub for you to fork & remix.',
   ],
 };
@@ -232,7 +233,7 @@ const POSTS = [
 export function GithubIcon({
   className = 'w-[18px] h-[18px]',
   size,
-  strokeWidth = 2,
+  strokeWidth = 1.9,
   ...props
 }) {
   return (
@@ -247,6 +248,7 @@ export function GithubIcon({
       strokeLinecap="round"
       strokeLinejoin="round"
       className={className}
+      aria-hidden="true"
       {...props}
     >
       <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22" />
@@ -257,7 +259,7 @@ export function GithubIcon({
 export function LinkedinIcon({
   className = 'w-[18px] h-[18px]',
   size,
-  strokeWidth = 2,
+  strokeWidth = 1.9,
   ...props
 }) {
   return (
@@ -272,6 +274,7 @@ export function LinkedinIcon({
       strokeLinecap="round"
       strokeLinejoin="round"
       className={className}
+      aria-hidden="true"
       {...props}
     >
       <path d="M8 11v5" />
@@ -284,7 +287,180 @@ export function LinkedinIcon({
 }
 
 /* ------------------------------------------------------------------ */
-/*  MAIN PORTFOLIO BLOG COMPONENT                                     */
+/*  ANIMATED TYPEWRITER TEXT LINE                                     */
+/* ------------------------------------------------------------------ */
+function TypewriterLine({ themeClasses }) {
+  const PREFIX = 'I design systems that ';
+  const WORDS = ['solve', 'scale', 'perform'];
+
+  const [prefixIndex, setPrefixIndex] = useState(0);
+  const [wordIndex, setWordIndex] = useState(0);
+  const [charIndex, setCharIndex] = useState(0);
+  const [phase, setPhase] = useState('TYPING_PREFIX');
+
+  useEffect(() => {
+    let timeout;
+
+    if (phase === 'TYPING_PREFIX') {
+      if (prefixIndex < PREFIX.length) {
+        timeout = setTimeout(() => {
+          setPrefixIndex((prev) => prev + 1);
+        }, 48);
+      } else {
+        setPhase('TYPING_WORD');
+      }
+    } else if (phase === 'TYPING_WORD') {
+      const currentWord = WORDS[wordIndex];
+      if (charIndex < currentWord.length) {
+        timeout = setTimeout(() => {
+          setCharIndex((prev) => prev + 1);
+        }, 62);
+      } else {
+        setPhase('PAUSE_WORD');
+      }
+    } else if (phase === 'PAUSE_WORD') {
+      timeout = setTimeout(
+        () => {
+          if (wordIndex < WORDS.length - 1) {
+            setPhase('DELETING_WORD');
+          } else {
+            setPhase('DELETING_ALL');
+          }
+        },
+        wordIndex === WORDS.length - 1 ? 1800 : 1300
+      );
+    } else if (phase === 'DELETING_WORD') {
+      if (charIndex > 0) {
+        timeout = setTimeout(() => {
+          setCharIndex((prev) => prev - 1);
+        }, 38);
+      } else {
+        setWordIndex((prev) => prev + 1);
+        setPhase('TYPING_WORD');
+      }
+    } else if (phase === 'DELETING_ALL') {
+      if (charIndex > 0) {
+        timeout = setTimeout(() => {
+          setCharIndex((prev) => prev - 1);
+        }, 28);
+      } else if (prefixIndex > 0) {
+        timeout = setTimeout(() => {
+          setPrefixIndex((prev) => prev - 1);
+        }, 20);
+      } else {
+        setPhase('PAUSE_RESTART');
+      }
+    } else if (phase === 'PAUSE_RESTART') {
+      timeout = setTimeout(() => {
+        setWordIndex(0);
+        setCharIndex(0);
+        setPrefixIndex(0);
+        setPhase('TYPING_PREFIX');
+      }, 450);
+    }
+
+    return () => clearTimeout(timeout);
+  }, [phase, prefixIndex, charIndex, wordIndex]);
+
+  const prefixText = PREFIX.slice(0, prefixIndex);
+  const wordText = WORDS[wordIndex].slice(0, charIndex);
+
+  return (
+    <p className="min-h-[1.7em] font-mono text-[13.5px] sm:text-[15px]">
+      <span>{prefixText}</span>
+      <span className={`${themeClasses.accentText} font-semibold`}>{wordText}</span>
+      <span
+        className={`inline-block w-[2px] h-[1.1em] ml-0.5 align-middle animate-cursor ${themeClasses.caret}`}
+      />
+    </p>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/*  PROJECT CARD COMPONENT                                            */
+/* ------------------------------------------------------------------ */
+function ProjectCard({ project, onOpen, themeClasses, isPaper }) {
+  return (
+    <article
+      onClick={() => onOpen(project.id)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onOpen(project.id);
+        }
+      }}
+      role="button"
+      tabIndex={0}
+      className={`relative rounded-2xl border p-5 sm:p-6 transition-all duration-200 cursor-pointer group flex flex-col justify-between overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 ${themeClasses.projectCardBg} ${themeClasses.projectCardHover}`}
+    >
+      {/* Subtle top edge accent highlight on hover */}
+      <div
+        className={`pointer-events-none absolute inset-x-0 top-0 h-[1px] opacity-0 group-hover:opacity-100 transition-opacity duration-300 ${
+          isPaper
+            ? 'bg-gradient-to-r from-transparent via-sky-500/60 to-transparent'
+            : 'bg-gradient-to-r from-transparent via-sky-400/60 to-transparent'
+        }`}
+      />
+
+      <div>
+        {/* Meta Top Row */}
+        <div className="flex items-center justify-between gap-2 mb-3.5">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className={`text-[11px] font-mono font-semibold ${themeClasses.accentText}`}>
+              {project.number}
+            </span>
+            <span className={`text-[11px] opacity-30 ${themeClasses.meta}`}>/</span>
+            <span className={`text-[11px] font-mono uppercase tracking-[0.08em] truncate ${themeClasses.meta}`}>
+              {project.category}
+            </span>
+          </div>
+
+          <span
+            className={`inline-flex items-center justify-center w-7 h-7 rounded-lg border transition-all duration-200 shrink-0 ${
+              isPaper
+                ? 'border-zinc-200 text-zinc-400 group-hover:border-sky-500/40 group-hover:text-sky-600 group-hover:bg-sky-50/70'
+                : 'border-white/[0.08] text-slate-500 group-hover:border-sky-400/40 group-hover:text-sky-400 group-hover:bg-sky-400/10'
+            }`}
+          >
+            <ArrowUpRight
+              size={14}
+              className="transition-transform duration-200 group-hover:translate-x-[1px] group-hover:-translate-y-[1px]"
+            />
+          </span>
+        </div>
+
+        {/* Project Title */}
+        <h3
+          className={`font-heading text-[18px] sm:text-[19px] font-bold tracking-[-0.02em] mb-2 transition-colors ${themeClasses.projectTitle} ${themeClasses.projectTitleHover}`}
+        >
+          {project.title}
+        </h3>
+
+        {/* Project Description */}
+        <p className={`text-[13.5px] sm:text-[14.5px] leading-[1.65] ${themeClasses.cardDesc}`}>
+          {project.description || project.subtitle}
+        </p>
+      </div>
+
+      {/* Tech Stack Footer */}
+      {(project.techStack || project.mainTech) && (
+        <div className={`mt-5 pt-4 border-t ${themeClasses.borderMuted} flex flex-wrap gap-1.5`}>
+          {(project.techStack || project.mainTech).map((tech) => (
+            <span
+              key={tech}
+              className={`text-[11px] px-2.5 py-1 rounded-md border font-mono leading-none ${themeClasses.projectTagPill}`}
+            >
+              {tech}
+            </span>
+          ))}
+        </div>
+      )}
+    </article>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/*  MAIN PORTFOLIO COMPONENT                                          */
 /* ------------------------------------------------------------------ */
 export default function Portfolio() {
   // Navigation & View State: 'posts', 'projects', 'project-detail', 'about', or 'reader'
@@ -293,93 +469,44 @@ export default function Portfolio() {
   const [selectedProjectId, setSelectedProjectId] = useState(null);
   const [previousView, setPreviousView] = useState('posts');
 
-  // Search Palette State
+  // Command Palette Search State
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [activeSearchIdx, setActiveSearchIdx] = useState(0);
   const searchInputRef = useRef(null);
+
+  // Copy feedback for code blocks
+  const [copiedCode, setCopiedCode] = useState(false);
 
   // Mobile Navigation Menu State
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  // Theme Mode: 'navy' (normal #202838) and 'paper' (white #ffffff)
-  const [theme, setTheme] = useState('navy');
+  // Theme Mode: 'navy' (obsidian dark) and 'paper' (editorial light)
+  const [theme, setTheme] = useState(() => {
+    if (typeof window !== 'undefined') {
+      const saved = window.localStorage.getItem('portfolio-theme');
+      if (saved === 'paper' || saved === 'navy') return saved;
+    }
+    return 'navy';
+  });
+
+  const isPaper = theme === 'paper';
+
+  // Sync HTML data-theme attribute and localStorage
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      window.localStorage.setItem('portfolio-theme', theme);
+    } catch {
+      // ignore storage errors
+    }
+  }, [theme]);
 
   const toggleTheme = () => {
     setTheme((prev) => (prev === 'navy' ? 'paper' : 'navy'));
   };
 
-  // Keyboard shortcut Ctrl+K / Cmd+K and Escape
-  useEffect(() => {
-    const handleKeyDown = (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
-        e.preventDefault();
-        setSearchOpen((prev) => !prev);
-      }
-      if (e.key === 'Escape') {
-        setSearchOpen(false);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
-
-  useEffect(() => {
-    if (searchOpen && searchInputRef.current) {
-      setTimeout(() => searchInputRef.current?.focus(), 50);
-    }
-  }, [searchOpen]);
-
-  const handleGoHome = () => {
-    setSelectedPostId(null);
-    setSelectedProjectId(null);
-    setMobileMenuOpen(false);
-    setCurrentView('posts');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const handleGoProjects = () => {
-    setSelectedPostId(null);
-    setSelectedProjectId(null);
-    setMobileMenuOpen(false);
-    setCurrentView('projects');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const handleGoAbout = () => {
-    setSelectedPostId(null);
-    setSelectedProjectId(null);
-    setMobileMenuOpen(false);
-    setCurrentView('about');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const handleOpenProject = (projectId) => {
-    setPreviousView(currentView);
-    setSelectedProjectId(projectId);
-    setMobileMenuOpen(false);
-    setCurrentView('project-detail');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const handleBackFromProject = () => {
-    setSelectedProjectId(null);
-    setCurrentView(previousView === 'projects' ? 'projects' : 'posts');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const handleOpenPost = (postId) => {
-    setSelectedPostId(postId);
-    setMobileMenuOpen(false);
-    setCurrentView('reader');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const handleBackToPosts = () => {
-    setSelectedPostId(null);
-    setCurrentView('posts');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
+  // Filtered Projects & Posts
   const filteredPosts = useMemo(() => {
     if (!searchQuery.trim()) return POSTS;
     const q = searchQuery.toLowerCase();
@@ -407,6 +534,143 @@ export default function Portfolio() {
     );
   }, [searchQuery]);
 
+  // Combined command palette search items
+  const searchResults = useMemo(() => {
+    const projectItems = filteredProjects.map((p) => ({
+      type: 'project',
+      id: p.id,
+      title: p.title,
+      subtitle: p.category,
+      description: p.subtitle,
+    }));
+    const postItems = filteredPosts.map((p) => ({
+      type: 'post',
+      id: p.id,
+      title: p.title,
+      subtitle: p.date,
+      description: p.description,
+    }));
+    return [...projectItems, ...postItems];
+  }, [filteredProjects, filteredPosts]);
+
+  useEffect(() => {
+    setActiveSearchIdx(0);
+  }, [searchQuery, searchOpen]);
+
+  const handleGoHome = useCallback(() => {
+    setSelectedPostId(null);
+    setSelectedProjectId(null);
+    setMobileMenuOpen(false);
+    setCurrentView('posts');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  const handleGoProjects = useCallback(() => {
+    setSelectedPostId(null);
+    setSelectedProjectId(null);
+    setMobileMenuOpen(false);
+    setCurrentView('projects');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  const handleGoAbout = useCallback(() => {
+    setSelectedPostId(null);
+    setSelectedProjectId(null);
+    setMobileMenuOpen(false);
+    setCurrentView('about');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  const handleOpenProject = useCallback(
+    (projectId) => {
+      setPreviousView(currentView);
+      setSelectedProjectId(projectId);
+      setMobileMenuOpen(false);
+      setSearchOpen(false);
+      setCurrentView('project-detail');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [currentView]
+  );
+
+  const handleBackFromProject = useCallback(() => {
+    setSelectedProjectId(null);
+    setCurrentView(previousView === 'projects' ? 'projects' : 'posts');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [previousView]);
+
+  const handleOpenPost = useCallback((postId) => {
+    setSelectedPostId(postId);
+    setMobileMenuOpen(false);
+    setSearchOpen(false);
+    setCopiedCode(false);
+    setCurrentView('reader');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  const handleBackToPosts = useCallback(() => {
+    setSelectedPostId(null);
+    setCurrentView('posts');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  const handleScrollToPosts = () => {
+    const el = document.getElementById('recent-posts');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
+
+  const handleCopyCode = async (code) => {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopiedCode(true);
+      setTimeout(() => setCopiedCode(false), 1800);
+    } catch {
+      // ignore clipboard errors
+    }
+  };
+
+  // Keyboard shortcuts: Cmd/Ctrl+K, Escape, and arrow navigation inside modal
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearchOpen((prev) => !prev);
+        return;
+      }
+      if (!searchOpen) return;
+
+      if (e.key === 'Escape') {
+        setSearchOpen(false);
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        setActiveSearchIdx((prev) => (searchResults.length ? (prev + 1) % searchResults.length : 0));
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        setActiveSearchIdx((prev) =>
+          searchResults.length ? (prev - 1 + searchResults.length) % searchResults.length : 0
+        );
+      } else if (e.key === 'Enter' && searchResults[activeSearchIdx]) {
+        e.preventDefault();
+        const item = searchResults[activeSearchIdx];
+        if (item.type === 'project') {
+          handleOpenProject(item.id);
+        } else {
+          handleOpenPost(item.id);
+        }
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [searchOpen, searchResults, activeSearchIdx, handleOpenProject, handleOpenPost]);
+
+  useEffect(() => {
+    if (searchOpen && searchInputRef.current) {
+      setTimeout(() => searchInputRef.current?.focus(), 40);
+    }
+  }, [searchOpen]);
+
   const activePost = useMemo(() => {
     return POSTS.find((p) => p.id === selectedPostId) || POSTS[0];
   }, [selectedPostId]);
@@ -415,124 +679,153 @@ export default function Portfolio() {
     return FEATURED_PROJECTS.find((p) => p.id === selectedProjectId) || FEATURED_PROJECTS[0];
   }, [selectedProjectId]);
 
+  /* ---------------------------------------------------------------- */
+  /*  REFINED DESIGN TOKENS (OBSIDIAN DARK & EDITORIAL LIGHT)         */
+  /* ---------------------------------------------------------------- */
   const themeClasses = useMemo(() => {
     if (theme === 'paper') {
       return {
-        bg: 'bg-[#ffffff]',
-        text: 'text-[#111827]',
-        navLogo: 'text-black hover:text-[#0077b5]',
-        navLinkActive: 'text-[#0077b5] font-semibold underline decoration-[#0077b5] underline-offset-4',
-        navLinkInactive: 'text-[#111111] hover:text-[#0077b5]',
-        navIcon: 'text-[#222222] hover:text-[#0077b5]',
-        border: 'border-[#e5e5e5]',
-        borderMuted: 'border-[#e5e5e5]',
-        headline: 'text-[#111827]',
-        handleText: 'text-[#111827]',
-        rssIcon: 'text-[#0077b5] hover:text-[#005a8c]',
-        profileDesc: 'text-[#111827]',
-        socialIcon: 'text-[#4b4b4b] hover:text-[#0077b5]',
-        postTitle: 'text-[#0077b5]',
-        meta: 'text-[#555555]',
-        metaAccent: 'text-[#0077b5]',
-        desc: 'text-[#555555]',
-        accentText: 'text-[#0077b5]',
-        accentLink: 'text-[#0077b5] hover:underline',
-        cardBg: 'bg-[#f9fafb] border-[#e5e5e5]',
-        codeBox: 'bg-[#f3f4f6] border-[#e5e5e5] text-[#1e293b]',
-        tagPill: 'bg-[#f3f4f6] border-[#e5e5e5] text-[#555555]',
-        contactBtn: 'bg-[#ffffff] border-[#e5e5e5] hover:border-[#0077b5] text-[#111827]',
-        contactIcon: 'text-[#0077b5]',
-        mobileDrawer: 'bg-[#ffffff] border-[#e5e5e5]',
-        mobileItemActive: 'text-[#0077b5] font-semibold bg-[#f3f4f6]',
-        mobileItemInactive: 'text-[#111111] hover:text-[#0077b5]',
-        mobileSubText: 'text-[#444444] hover:text-[#0077b5]',
-        searchIcon: 'text-[#0077b5]',
-        searchInput: 'text-[#111827] placeholder:text-[#9ca3af]',
-        searchClear: 'text-[#555555] hover:text-[#111827]',
-        footer: 'text-[#555555]',
-        projectCardBg: 'bg-[#fcfcfd] border-[#e5e5e5]',
-        projectCardHover: 'hover:-translate-y-1 hover:border-[#0077b5]/70 hover:shadow-[0_8px_25px_rgba(0,119,181,0.2)]',
-        projectTitle: 'text-[#111827]',
-        projectSubtitle: 'text-[#0077b5]',
-        projectArchBox: 'bg-[#f8fafc] border-[#e2e8f0] text-[#1e293b]',
-        projectTagPill: 'bg-[#fcfcfd] border-[#d0d7de] text-[#24292f]',
-        primaryBtn: 'bg-[#0077b5] hover:bg-[#005a8c] text-white',
-        secondaryBtn: 'bg-[#ffffff] hover:bg-[#f3f4f6] text-[#111827] border-[#e5e5e5]',
-        tertiaryBtn: 'text-[#0077b5] hover:underline',
-        metricPill: 'bg-[#ffffff] border-[#e5e5e5] text-[#111827]',
-        pipelineStepBg: 'bg-[#ffffff] border-[#e5e5e5]',
+        pageBg: 'bg-[#fafafa] bg-architect-grid-light',
+        text: 'text-zinc-900',
+        headerBg: 'bg-[#fafafa]/85 border-zinc-200/80',
+        navLogo: 'text-zinc-950 hover:text-sky-700',
+        navLinkActive: 'text-sky-700 bg-sky-50/90 font-medium',
+        navLinkInactive: 'text-zinc-600 hover:text-zinc-950 hover:bg-zinc-100/80',
+        navIcon: 'text-zinc-600 hover:text-zinc-950 hover:bg-zinc-100/80 border-zinc-200/90',
+        border: 'border-zinc-200/90',
+        borderMuted: 'border-zinc-200/75',
+        headline: 'text-zinc-950',
+        handleText: 'text-sky-700',
+        rssIcon: 'text-zinc-400 hover:text-sky-600 hover:bg-sky-50 border-zinc-200/80',
+        profileDesc: 'text-zinc-600',
+        socialIcon:
+          'text-zinc-600 bg-white border-zinc-200/90 hover:text-sky-700 hover:border-sky-500/40 hover:bg-sky-50/40 shadow-[0_1px_2px_rgba(0,0,0,0.03)]',
+        socialIconSubtle: 'text-zinc-500 hover:text-sky-700',
+        postTitle: 'text-zinc-950 group-hover:text-sky-700',
+        meta: 'text-zinc-500',
+        metaAccent: 'text-sky-700',
+        desc: 'text-zinc-600',
+        cardDesc: 'text-zinc-600',
+        accentText: 'text-sky-700',
+        accentLink: 'text-sky-700 hover:text-sky-800',
+        caret: 'bg-sky-600',
+        cardBg: 'bg-white border-zinc-200/90 shadow-[0_1px_3px_rgba(0,0,0,0.03)]',
+        surfaceSubtle: 'bg-zinc-100/70 border-zinc-200/80',
+        codeBox: 'bg-[#0f141e] border-zinc-800/80 text-slate-200',
+        codeHeader: 'bg-[#161c28] border-white/[0.08] text-slate-400',
+        tagPill: 'bg-zinc-100 border-zinc-200/90 text-zinc-700',
+        statusBadge: 'bg-emerald-50 border-emerald-200 text-emerald-700',
+        mobileDrawer: 'bg-white/95 border-zinc-200',
+        mobileItemActive: 'text-sky-700 font-medium bg-sky-50',
+        mobileItemInactive: 'text-zinc-700 hover:text-zinc-950 hover:bg-zinc-100/70',
+        mobileSubText: 'text-zinc-600 hover:text-sky-700',
+        footer: 'text-zinc-500',
+        projectCardBg: 'bg-white border-zinc-200/90 shadow-[0_1px_3px_rgba(0,0,0,0.03)]',
+        projectCardHover:
+          'hover:-translate-y-0.5 hover:border-sky-500/45 hover:shadow-[0_12px_30px_-10px_rgba(2,132,199,0.14)]',
+        projectTitle: 'text-zinc-950',
+        projectTitleHover: 'group-hover:text-sky-700',
+        projectTagPill: 'bg-zinc-50 border-zinc-200/90 text-zinc-600',
+        postRowBase: 'bg-white/75 border-zinc-200/80 shadow-[0_1px_2px_rgba(0,0,0,0.02)]',
+        postRowHover: 'hover:bg-white hover:border-sky-500/40 hover:shadow-[0_10px_26px_-10px_rgba(2,132,199,0.12)]',
+        primaryBtn: 'bg-zinc-950 hover:bg-zinc-800 text-white shadow-sm',
+        secondaryBtn:
+          'bg-white hover:bg-zinc-50 text-zinc-800 border-zinc-200/90 hover:border-zinc-300 shadow-[0_1px_2px_rgba(0,0,0,0.03)]',
+        metricCard: 'bg-white border-zinc-200/90 text-zinc-900 shadow-[0_1px_2px_rgba(0,0,0,0.02)]',
+        avatarRing: 'ring-1 ring-zinc-900/10 shadow-[0_12px_32px_-12px_rgba(15,23,42,0.22)]',
+        modalSurface: 'bg-white border-zinc-200 shadow-2xl',
+        modalItemActive: 'bg-sky-50/90 text-zinc-950',
+        modalItemInactive: 'text-zinc-700 hover:bg-zinc-50',
+        kbdPill: 'bg-zinc-100 border-zinc-200 text-zinc-500',
       };
     }
+
     return {
-      bg: 'bg-[#202838]',
-      text: 'text-[#f2f2f2]',
-      navLogo: 'text-white hover:text-[#38bdf8]',
-      navLinkActive: 'text-[#38bdf8] font-semibold underline decoration-[#0284c7] underline-offset-4',
-      navLinkInactive: 'text-white hover:text-[#38bdf8]',
-      navIcon: 'text-white hover:text-[#38bdf8]',
-      border: 'border-[#0ea5e9]/50',
-      borderMuted: 'border-[#0ea5e9]/25',
-      headline: 'text-[#f5f5f5]',
-      handleText: 'text-white',
-      rssIcon: 'text-[#38bdf8] hover:text-[#7dd3fc]',
-      profileDesc: 'text-[#f1f1f1]',
-      socialIcon: 'text-[#d5d8df] hover:text-[#38bdf8]',
-      postTitle: 'text-[#38bdf8]',
-      meta: 'text-[#d7d9df]',
-      metaAccent: 'text-[#38bdf8]/80',
-      desc: 'text-[#f1f1f1]',
-      accentText: 'text-[#38bdf8]',
-      accentLink: 'text-[#38bdf8] hover:underline',
-      cardBg: 'bg-[#161c28] border-[#2d374d]',
-      codeBox: 'bg-[#121620] border-[#2d374d] text-[#e0e0e0]',
-      tagPill: 'bg-[#161c28] border-[#2d374d] text-[#cbd5e1]',
-      contactBtn: 'bg-[#161c28] border-[#2d374d] hover:border-[#38bdf8] text-[#f2f2f2]',
-      contactIcon: 'text-[#38bdf8]',
-      mobileDrawer: 'bg-[#161c28] border-[#0ea5e9]/25',
-      mobileItemActive: 'text-[#38bdf8] font-semibold bg-[#202838]',
-      mobileItemInactive: 'text-[#f2f2f2] hover:text-[#38bdf8]',
-      mobileSubText: 'text-[#cbd5e1] hover:text-[#38bdf8]',
-      searchIcon: 'text-[#38bdf8]',
-      searchInput: 'text-[#f2f2f2] placeholder:text-[#94a3b8]',
-      searchClear: 'text-[#94a3b8] hover:text-[#f2f2f2]',
-      footer: 'text-[#94a3b8]',
-      projectCardBg: 'bg-[#161c28] border-[#2d374d]',
-      projectCardHover: 'hover:-translate-y-1 hover:border-[#38bdf8]/70 hover:shadow-[0_8px_25px_rgba(56,189,248,0.22)]',
-      projectTitle: 'text-[#f5f5f5]',
-      projectSubtitle: 'text-[#38bdf8]',
-      projectArchBox: 'bg-[#0f141d] border-[#253043] text-[#93c5fd]',
-      projectTagPill: 'bg-[#161c28] border-[#2d374d] text-[#cbd5e1]',
-      primaryBtn: 'bg-[#38bdf8] hover:bg-[#0284c7] text-[#0f172a] font-semibold',
-      secondaryBtn: 'bg-[#1e2535] hover:bg-[#252f44] text-[#f2f2f2] border-[#2d374d]',
-      tertiaryBtn: 'text-[#38bdf8] hover:underline',
-      metricPill: 'bg-[#121620] border-[#2d374d] text-[#e2e8f0]',
-      pipelineStepBg: 'bg-[#131924] border-[#253043]',
+      pageBg: 'bg-[#202838] bg-architect-grid-dark',
+      text: 'text-slate-100',
+      headerBg: 'bg-[#202838]/85 border-white/[0.09]',
+      navLogo: 'text-slate-100 hover:text-sky-400',
+      navLinkActive: 'text-sky-400 bg-sky-400/10 font-medium',
+      navLinkInactive: 'text-slate-300 hover:text-white hover:bg-white/[0.06]',
+      navIcon: 'text-slate-300 hover:text-white hover:bg-white/[0.06] border-white/[0.1]',
+      border: 'border-white/[0.1]',
+      borderMuted: 'border-white/[0.08]',
+      headline: 'text-slate-50',
+      handleText: 'text-sky-400',
+      rssIcon: 'text-slate-400 hover:text-sky-400 hover:bg-sky-400/10 border-white/[0.1]',
+      profileDesc: 'text-slate-300',
+      socialIcon:
+        'text-slate-300 bg-[#252f42] border-white/[0.1] hover:text-sky-400 hover:border-sky-400/45 hover:bg-[#2a364d]',
+      socialIconSubtle: 'text-slate-400 hover:text-sky-400',
+      postTitle: 'text-slate-50 group-hover:text-sky-400',
+      meta: 'text-slate-400',
+      metaAccent: 'text-sky-400',
+      desc: 'text-slate-200',
+      cardDesc: 'text-slate-300/90',
+      accentText: 'text-sky-400',
+      accentLink: 'text-sky-400 hover:text-sky-300',
+      caret: 'bg-sky-400',
+      cardBg: 'bg-[#252f42]/90 border-white/[0.09]',
+      surfaceSubtle: 'bg-[#1b2333] border-white/[0.08]',
+      codeBox: 'bg-[#161d2b] border-white/[0.1] text-slate-200',
+      codeHeader: 'bg-[#1c2436] border-white/[0.08] text-slate-400',
+      tagPill: 'bg-[#1b2333] border-white/[0.09] text-slate-200',
+      statusBadge: 'bg-emerald-400/10 border-emerald-400/25 text-emerald-300',
+      mobileDrawer: 'bg-[#1c2434]/95 border-white/[0.09]',
+      mobileItemActive: 'text-sky-400 font-medium bg-sky-400/10',
+      mobileItemInactive: 'text-slate-200 hover:text-white hover:bg-white/[0.06]',
+      mobileSubText: 'text-slate-300 hover:text-sky-400',
+      footer: 'text-slate-400',
+      projectCardBg: 'bg-[#252f42]/90 border-white/[0.09]',
+      projectCardHover:
+        'hover:-translate-y-0.5 hover:border-sky-400/45 hover:bg-[#2a354b] hover:shadow-[0_14px_34px_-12px_rgba(15,23,42,0.55)]',
+      projectTitle: 'text-slate-50',
+      projectTitleHover: 'group-hover:text-sky-400',
+      projectTagPill: 'bg-[#1b2333] border-white/[0.08] text-slate-200',
+      postRowBase: 'bg-[#252f42]/80 border-white/[0.09]',
+      postRowHover: 'hover:bg-[#2a354b] hover:border-sky-400/40',
+      primaryBtn: 'bg-sky-400 hover:bg-sky-300 text-[#0f172a] font-semibold',
+      secondaryBtn:
+        'bg-[#252f42] hover:bg-[#2c384f] text-slate-100 border-white/[0.11] hover:border-white/[0.2]',
+      metricCard: 'bg-[#252f42]/90 border-white/[0.09] text-slate-100',
+      avatarRing: 'ring-1 ring-white/[0.16] shadow-[0_16px_40px_-14px_rgba(0,0,0,0.65)]',
+      modalSurface: 'bg-[#1e2636] border-white/[0.12] shadow-[0_24px_70px_rgba(0,0,0,0.55)]',
+      modalItemActive: 'bg-sky-400/15 text-white',
+      modalItemInactive: 'text-slate-300 hover:bg-white/[0.05]',
+      kbdPill: 'bg-[#283247] border-white/[0.1] text-slate-300',
     };
   }, [theme]);
 
+  const calendarTheme = useMemo(
+    () => ({
+      light: ['#ebedf0', '#bae6fd', '#38bdf8', '#0284c7', '#075985'],
+      dark: ['#1a2130', '#0c4a6e', '#0369a1', '#0ea5e9', '#38bdf8'],
+    }),
+    []
+  );
+
   return (
-    <div className={`min-h-screen ${themeClasses.bg} ${themeClasses.text} font-mono transition-colors duration-200`}>
+    <div className={`min-h-screen flex flex-col ${themeClasses.pageBg} ${themeClasses.text} font-sans transition-colors duration-200`}>
       {/* ------------------------------------------------------------ */}
-      {/* MAIN SINGLE COLUMN BLOG WRAPPER (900PX MAX-WIDTH)            */}
+      {/* STICKY ARCHITECTURAL HEADER                                  */}
       {/* ------------------------------------------------------------ */}
-      <div className="max-w-[900px] mx-auto">
-        {/* ---------------------------------------------------------- */}
-        {/* HEADER BAR                                                 */}
-        {/* ---------------------------------------------------------- */}
-        <header className="px-[22px] sm:px-8 flex items-center justify-between h-[59px] sm:h-[72px]">
-          {/* Brand / Logo */}
+      <header className={`sticky top-0 z-40 backdrop-blur-md border-b transition-colors duration-200 ${themeClasses.headerBg}`}>
+        <div className="max-w-[900px] mx-auto px-5 sm:px-8 h-[64px] sm:h-[68px] flex items-center justify-between gap-4">
+          {/* Brand Wordmark */}
           <button
             onClick={handleGoHome}
-            className={`font-brand text-[17px] sm:text-[22px] md:text-[24px] tracking-normal ${themeClasses.navLogo} transition-colors leading-none text-left cursor-pointer`}
+            className={`inline-flex items-center text-left cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 rounded-lg py-1 ${themeClasses.navLogo}`}
           >
-            {PROFILE.name}
+            <span className="font-heading text-[17px] sm:text-[18.5px] font-bold tracking-[-0.02em] leading-none">
+              {PROFILE.name}
+            </span>
           </button>
 
-          {/* Desktop Navigation Items + Icons */}
-          <nav className="hidden sm:flex items-center gap-6 md:gap-7 text-[17px] shrink-0">
+          {/* Desktop Navigation + Controls */}
+          <nav className="hidden sm:flex items-center gap-1.5 shrink-0" aria-label="Primary navigation">
             <button
               onClick={handleGoProjects}
-              className={`py-1 px-1.5 transition-colors cursor-pointer ${
+              className={`px-3 py-1.5 rounded-lg text-[14px] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 ${
                 currentView === 'projects' || currentView === 'project-detail'
                   ? themeClasses.navLinkActive
                   : themeClasses.navLinkInactive
@@ -543,7 +836,7 @@ export default function Portfolio() {
 
             <button
               onClick={handleGoAbout}
-              className={`py-1 px-1.5 transition-colors cursor-pointer ${
+              className={`px-3 py-1.5 rounded-lg text-[14px] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 ${
                 currentView === 'about'
                   ? themeClasses.navLinkActive
                   : themeClasses.navLinkInactive
@@ -552,345 +845,344 @@ export default function Portfolio() {
               About
             </button>
 
+            <div className={`w-[1px] h-4 mx-1.5 ${isPaper ? 'bg-zinc-200' : 'bg-white/10'}`} aria-hidden="true" />
+
             {/* Search Icon Button */}
             <button
-              onClick={() => setSearchOpen((prev) => !prev)}
+              onClick={() => setSearchOpen(true)}
               aria-label="Search Posts"
-              className={`${themeClasses.navIcon} transition-colors p-1.5 cursor-pointer`}
+              className={`inline-flex items-center justify-center w-8 h-8 rounded-lg border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 ${themeClasses.navIcon}`}
               title="Search"
             >
-              <Search size={17} />
+              <Search size={15} />
             </button>
 
-            {/* Theme Toggle Icon Button */}
+            {/* Theme Toggle Button */}
             <button
               onClick={toggleTheme}
               aria-label="Toggle Theme"
-              className={`${themeClasses.navIcon} transition-colors p-1.5 cursor-pointer`}
-              title={theme === 'paper' ? 'Switch to Normal Theme' : 'Switch to White Theme'}
+              className={`inline-flex items-center justify-center w-8 h-8 rounded-lg border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 ${themeClasses.navIcon}`}
+              title={isPaper ? 'Switch to Dark Theme' : 'Switch to Light Theme'}
             >
-              {theme === 'paper' ? <Sun size={17} /> : <Moon size={17} />}
+              {isPaper ? <Sun size={15} /> : <Moon size={15} />}
             </button>
           </nav>
 
-          {/* Mobile Menu Hamburger Button */}
-          <button
-            onClick={() => setMobileMenuOpen((prev) => !prev)}
-            aria-label="Toggle mobile menu"
-            className={`sm:hidden ${themeClasses.navIcon} p-1.5 transition-colors flex items-center justify-center focus:outline-none cursor-pointer`}
-          >
-            {mobileMenuOpen ? (
-              <X size={19} strokeWidth={2} />
-            ) : (
-              <Menu size={19} strokeWidth={2} />
-            )}
-          </button>
-        </header>
-
-        {/* ---------------------------------------------------------- */}
-        {/* NAVBAR HORIZONTAL DIVIDER                                  */}
-        {/* ---------------------------------------------------------- */}
-        <div className="px-[22px] sm:px-8">
-          <div
-            className={`border-t ${themeClasses.border}`}
-            style={{ borderTopWidth: '1px' }}
-          />
+          {/* Mobile Controls */}
+          <div className="flex sm:hidden items-center gap-1.5">
+            <button
+              onClick={() => setSearchOpen(true)}
+              aria-label="Search"
+              className={`inline-flex items-center justify-center w-9 h-9 rounded-lg border transition-colors cursor-pointer ${themeClasses.navIcon}`}
+            >
+              <Search size={16} />
+            </button>
+            <button
+              onClick={toggleTheme}
+              aria-label="Toggle Theme"
+              className={`inline-flex items-center justify-center w-9 h-9 rounded-lg border transition-colors cursor-pointer ${themeClasses.navIcon}`}
+            >
+              {isPaper ? <Sun size={16} /> : <Moon size={16} />}
+            </button>
+            <button
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              aria-label="Toggle mobile menu"
+              className={`inline-flex items-center justify-center w-9 h-9 rounded-lg border transition-colors cursor-pointer ${themeClasses.navIcon}`}
+            >
+              {mobileMenuOpen ? <X size={17} strokeWidth={2} /> : <Menu size={17} strokeWidth={2} />}
+            </button>
+          </div>
         </div>
 
-        {/* Mobile Dropdown Menu Drawer */}
+        {/* Mobile Dropdown Drawer */}
         {mobileMenuOpen && (
-          <div className={`sm:hidden border-b ${themeClasses.mobileDrawer} px-[22px] sm:px-8 py-3.5 space-y-3 font-mono text-[15px]`}>
-            <div className="flex flex-col space-y-2">
-              <button
-                onClick={handleGoProjects}
-                className={`text-left py-1.5 px-2 rounded transition-colors cursor-pointer ${
-                  currentView === 'projects' || currentView === 'project-detail'
-                    ? themeClasses.mobileItemActive
-                    : themeClasses.mobileItemInactive
-                }`}
-              >
-                Projects
-              </button>
+          <div className={`sm:hidden border-t backdrop-blur-md px-5 py-3 space-y-1.5 animate-fade-in ${themeClasses.mobileDrawer}`}>
+            <button
+              onClick={handleGoProjects}
+              className={`w-full text-left py-2.5 px-3 rounded-lg text-[14.5px] transition-colors cursor-pointer ${
+                currentView === 'projects' || currentView === 'project-detail'
+                  ? themeClasses.mobileItemActive
+                  : themeClasses.mobileItemInactive
+              }`}
+            >
+              Projects
+            </button>
 
-              <button
-                onClick={handleGoAbout}
-                className={`text-left py-1.5 px-2 rounded transition-colors cursor-pointer ${
-                  currentView === 'about'
-                    ? themeClasses.mobileItemActive
-                    : themeClasses.mobileItemInactive
-                }`}
-              >
-                About
-              </button>
-            </div>
-
-            <div className={`pt-2 border-t ${themeClasses.borderMuted} flex items-center justify-between px-2 text-[14px]`}>
-              <button
-                onClick={() => {
-                  setSearchOpen(true);
-                  setMobileMenuOpen(false);
-                }}
-                className={`flex items-center gap-2 ${themeClasses.mobileSubText} py-1 cursor-pointer`}
-              >
-                <Search size={15} />
-                <span>Search</span>
-              </button>
-
-              <button
-                onClick={toggleTheme}
-                aria-label="Toggle Theme"
-                className={`flex items-center ${themeClasses.mobileSubText} py-1 px-1 cursor-pointer`}
-                title={theme === 'paper' ? 'Switch to Normal Theme' : 'Switch to White Theme'}
-              >
-                {theme === 'paper' ? <Sun size={16} /> : <Moon size={16} />}
-              </button>
-            </div>
+            <button
+              onClick={handleGoAbout}
+              className={`w-full text-left py-2.5 px-3 rounded-lg text-[14.5px] transition-colors cursor-pointer ${
+                currentView === 'about'
+                  ? themeClasses.mobileItemActive
+                  : themeClasses.mobileItemInactive
+              }`}
+            >
+              About
+            </button>
           </div>
         )}
+      </header>
 
-        {/* ---------------------------------------------------------- */}
-        {/* INLINE SEARCH INPUT (WHEN ACTIVATED)                       */}
-        {/* ---------------------------------------------------------- */}
-        {searchOpen && (
-          <div>
-            <div className="py-2.5 sm:py-3 px-[22px] sm:px-8 flex items-center gap-2.5 sm:gap-3 text-[14px] sm:text-[16px]">
-              <Search size={15} className={`${themeClasses.searchIcon} shrink-0`} />
+      {/* ------------------------------------------------------------ */}
+      {/* COMMAND PALETTE SEARCH MODAL (⌘K / Ctrl+K)                   */}
+      {/* ------------------------------------------------------------ */}
+      {searchOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-start justify-center pt-[12vh] px-4 bg-black/60 backdrop-blur-sm animate-fade-in"
+          onClick={() => setSearchOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Search portfolio"
+        >
+          <div
+            className={`w-full max-w-[580px] rounded-2xl border overflow-hidden ${themeClasses.modalSurface}`}
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Search Input Bar */}
+            <div className={`px-4 py-3.5 flex items-center gap-3 border-b ${themeClasses.borderMuted}`}>
+              <Search size={16} className={`${themeClasses.accentText} shrink-0`} />
               <input
                 ref={searchInputRef}
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search articles by keyword, stack or title..."
-                className={`w-full bg-transparent outline-none text-[13.5px] sm:text-[16px] font-mono ${themeClasses.searchInput}`}
+                className={`w-full bg-transparent outline-none text-[14px] sm:text-[15px] font-sans ${
+                  isPaper ? 'text-zinc-900 placeholder:text-zinc-400' : 'text-slate-100 placeholder:text-slate-500'
+                }`}
               />
               {searchQuery && (
                 <button
                   onClick={() => setSearchQuery('')}
-                  className={`${themeClasses.searchClear} text-[13px] sm:text-[15px] px-1.5 shrink-0 cursor-pointer`}
+                  className={`text-[12px] font-mono px-2 py-0.5 rounded border cursor-pointer shrink-0 ${themeClasses.kbdPill}`}
                 >
                   Clear
                 </button>
               )}
               <button
                 onClick={() => setSearchOpen(false)}
-                className={`${themeClasses.searchClear} p-1 shrink-0 cursor-pointer`}
+                aria-label="Close search"
+                className={`p-1 rounded-md cursor-pointer shrink-0 ${themeClasses.meta} hover:opacity-100`}
               >
-                <X size={15} />
+                <X size={16} />
               </button>
             </div>
-            <div className="px-[22px] sm:px-8">
-              <div
-                className={`border-t ${themeClasses.border}`}
-                style={{ borderTopWidth: '1px' }}
-              />
-            </div>
-          </div>
-        )}
 
-        {/* ---------------------------------------------------------- */}
-        {/* PROFILE SECTION                                            */}
-        {/* Hidden with smooth transition when viewing About or Reader */}
-        {/* ---------------------------------------------------------- */}
-        <div
-          style={{
-            maxHeight: currentView === 'posts' ? '500px' : '0px',
-            opacity: currentView === 'posts' ? 1 : 0,
-            overflow: 'hidden',
-            transition: 'max-height 0.45s ease, opacity 0.35s ease',
-          }}
-        >
-          <section className="pt-[24px] pb-[23px] px-[22px] sm:px-8 flex flex-col items-center text-center sm:flex-row sm:items-center sm:text-left sm:gap-10 sm:py-9">
-            {/* Centered Circular Avatar */}
-            <div className="shrink-0 mb-[25px] sm:mb-0">
-              <img
-                src={PROFILE.avatar}
-                alt={PROFILE.name}
-                className="w-[160px] h-[160px] rounded-full object-cover shrink-0 select-none shadow-none"
-              />
-            </div>
-
-            {/* Intro Information */}
-            <div className="flex-1 min-w-0 flex flex-col items-center sm:items-start text-center sm:text-left w-full">
-              {/* Headline with RSS badge */}
-              <div className="flex items-center justify-center sm:justify-start gap-2">
-                <h1 className={`text-[24px] sm:text-[28px] md:text-[30px] font-bold tracking-tight leading-tight ${themeClasses.headline}`}>
-                  Hi, I'm <span className={`inline-block tracking-normal ${themeClasses.handleText}`}><span className="font-normal mr-[2.5px]">@</span>{PROFILE.handle.replace(/^@/, '')}.</span>
-                </h1>
-                <span
-                  className={`${themeClasses.rssIcon} cursor-pointer inline-flex items-center ml-0.5 transition-colors duration-150`}
-                  title="RSS Feed"
-                  aria-label="RSS Feed"
-                >
-                  <Rss size={17} className="stroke-[2.5]" />
-                </span>
-              </div>
-
-              {/* Description lines */}
-              <div className={`mt-3 space-y-0 text-[14px] sm:text-[16px] ${themeClasses.profileDesc} leading-[1.7] font-mono max-w-[440px] sm:max-w-none text-center sm:text-left mx-auto sm:mx-0`}>
-                {PROFILE.descriptionLines.map((line, idx) => (
-                  <p key={idx}>{line}</p>
-                ))}
-              </div>
-
-              {/* Minimal Monochrome Outline Social Icons */}
-              <div className="mt-[18px] sm:mt-4 flex items-center justify-center sm:justify-start gap-2.5 sm:gap-3">
-                {/* GitHub */}
-                <a
-                  href={PROFILE.github}
-                  target="_blank"
-                  rel="noreferrer"
-                  className={`group inline-flex items-center justify-center w-9 h-9 rounded transition-colors duration-200 cursor-pointer ${themeClasses.socialIcon}`}
-                  title="GitHub Profile"
-                  aria-label="GitHub"
-                >
-                  <GithubIcon
-                    size={28}
-                    className="w-[28px] h-[28px] transition-transform duration-300 ease-out origin-center group-hover:rotate-6"
-                    strokeWidth={2}
-                  />
-                </a>
-
-                {/* LinkedIn */}
-                <a
-                  href={PROFILE.linkedin}
-                  target="_blank"
-                  rel="noreferrer"
-                  className={`group inline-flex items-center justify-center w-9 h-9 rounded transition-colors duration-200 cursor-pointer ${themeClasses.socialIcon}`}
-                  title="LinkedIn Profile"
-                  aria-label="LinkedIn"
-                >
-                  <LinkedinIcon
-                    size={28}
-                    className="w-[28px] h-[28px] transition-transform duration-300 ease-out origin-center group-hover:rotate-6"
-                    strokeWidth={2}
-                  />
-                </a>
-
-                {/* Email */}
-                <a
-                  href={`mailto:${PROFILE.email}`}
-                  className={`group inline-flex items-center justify-center w-9 h-9 rounded transition-colors duration-200 cursor-pointer ${themeClasses.socialIcon}`}
-                  title={`Send email to ${PROFILE.email}`}
-                  aria-label="Email"
-                >
-                  <Mail
-                    size={28}
-                    className="w-[28px] h-[28px] transition-transform duration-300 ease-out origin-center group-hover:rotate-6"
-                    strokeWidth={2}
-                  />
-                </a>
-              </div>
-            </div>
-          </section>
-
-          {/* Horizontal Divider inside Hero transition wrapper */}
-          <div className="px-[22px] sm:px-8">
-            <div
-              className={`border-t ${themeClasses.border}`}
-              style={{ borderTopWidth: '1px' }}
-            />
-          </div>
-        </div>
-
-        {/* ---------------------------------------------------------- */}
-        {/* DYNAMIC CONTENT ROUTER: 'posts' | 'reader' | 'about'       */}
-        {/* ---------------------------------------------------------- */}
-
-        {/* ========================================================== */}
-        {/* VIEW 1: HOME PAGE (FEATURED PROJECTS & ARTICLES)           */}
-        {/* ========================================================== */}
-        {currentView === 'posts' && (
-          <div>
-            {/* Global Search Results Indicator */}
-            {searchQuery && (
-              <div className="pt-6 px-[22px] sm:px-8 text-[13.5px] sm:text-[15px] text-[#94a3b8]">
-                Found {filteredProjects.length} project{filteredProjects.length === 1 ? '' : 's'} and {filteredPosts.length} article{filteredPosts.length === 1 ? '' : 's'} matching "{searchQuery}"
-              </div>
-            )}
-
-            {/* ====================================================== */}
-            {/* 02 FEATURED PROJECTS SECTION                          */}
-            {/* ====================================================== */}
-            <section id="featured-projects" className="pt-7 sm:pt-9 pb-12 sm:pb-16 px-[22px] sm:px-8 text-left">
-              {/* Section Header */}
-              <div className="mb-6 sm:mb-8 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1.5">
-                <h2 className={`text-[23px] sm:text-[28px] font-bold tracking-tight whitespace-nowrap ${themeClasses.headline}`}>
-                  Featured Projects
-                </h2>
-                {!searchQuery && (
-                  <button
-                    onClick={handleGoProjects}
-                    className={`hidden sm:inline-flex items-center gap-1.5 text-[13px] sm:text-[14px] font-mono ${themeClasses.accentLink} hover:underline cursor-pointer group shrink-0 ml-auto sm:ml-0 whitespace-nowrap`}
-                  >
-                    <span>all projects</span>
-                    <ArrowRight size={14} className="transition-transform duration-200 group-hover:translate-x-1" />
-                  </button>
-                )}
-              </div>
-
-              {/* Projects Grid (Home) */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
-                {(searchQuery ? filteredProjects : filteredProjects.slice(0, 2)).map((project) => (
-                  <div
-                    key={project.id}
-                    onClick={() => handleOpenProject(project.id)}
-                    className={`rounded-xl border p-5 sm:p-6 transition-all duration-200 cursor-pointer group flex flex-col justify-between ${themeClasses.projectCardBg} ${themeClasses.projectCardHover}`}
-                  >
-                    <div>
-                      {/* Project Name */}
-                      <h3 className={`text-[16.5px] sm:text-[18px] font-bold tracking-tight mb-2 group-hover:text-[#38bdf8] transition-colors ${themeClasses.projectTitle}`}>
-                        {project.title}
-                      </h3>
-
-                      {/* Project Description Detail */}
-                      <p className={`text-[13px] sm:text-[14px] leading-relaxed ${themeClasses.footer}`}>
-                        {project.description || project.subtitle}
-                      </p>
-                    </div>
-
-                    {/* Tech Stack in Project Box */}
-                    {(project.techStack || project.mainTech) && (
-                      <div className={`mt-4 pt-3 border-t ${themeClasses.borderMuted} flex flex-wrap gap-1.5`}>
-                        {(project.techStack || project.mainTech).map((tech) => (
-                          <span
-                            key={tech}
-                            className={`text-[11px] sm:text-[11.5px] px-2 py-0.5 rounded border font-mono shadow-none ${themeClasses.projectTagPill}`}
-                          >
-                            {tech}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                ))}
-
-                {filteredProjects.length === 0 && (
-                  <div className={`col-span-full text-center py-8 text-[14px] ${themeClasses.meta}`}>
-                    No featured projects matching "{searchQuery}".
-                  </div>
-                )}
-              </div>
-
-              {/* Mobile All Projects Button placed at the bottom of the project boxes */}
-              {!searchQuery && (
-                <div className="mt-4 sm:hidden flex justify-end">
-                  <button
-                    onClick={handleGoProjects}
-                    className={`inline-flex items-center gap-1.5 text-[13px] font-mono ${themeClasses.accentLink} hover:underline cursor-pointer group`}
-                  >
-                    <span>all projects</span>
-                    <ArrowRight size={14} className="transition-transform duration-200 group-hover:translate-x-1" />
-                  </button>
+            {/* Live Search Results */}
+            <div className="max-h-[360px] overflow-y-auto p-2">
+              {searchResults.length > 0 ? (
+                <div className="space-y-1">
+                  {searchResults.map((item, idx) => {
+                    const isActive = idx === activeSearchIdx;
+                    return (
+                      <button
+                        key={`${item.type}-${item.id}`}
+                        onMouseEnter={() => setActiveSearchIdx(idx)}
+                        onClick={() =>
+                          item.type === 'project'
+                            ? handleOpenProject(item.id)
+                            : handleOpenPost(item.id)
+                        }
+                        className={`w-full text-left px-3.5 py-3 rounded-xl transition-colors cursor-pointer flex items-start justify-between gap-3 ${
+                          isActive ? themeClasses.modalItemActive : themeClasses.modalItemInactive
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2 mb-0.5">
+                            <span
+                              className={`text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded border ${themeClasses.tagPill}`}
+                            >
+                              {item.type === 'project' ? 'Project' : 'Article'}
+                            </span>
+                            <span className={`text-[11.5px] font-mono truncate ${themeClasses.meta}`}>
+                              {item.subtitle}
+                            </span>
+                          </div>
+                          <div className="text-[14px] font-medium truncate">{item.title}</div>
+                          <div className={`text-[12.5px] truncate mt-0.5 ${themeClasses.meta}`}>
+                            {item.description}
+                          </div>
+                        </div>
+                        <ArrowUpRight size={15} className={`shrink-0 mt-1 ${isActive ? themeClasses.accentText : 'opacity-40'}`} />
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className={`py-10 text-center text-[13.5px] font-mono ${themeClasses.meta}`}>
+                  No results found matching "{searchQuery}".
                 </div>
               )}
+            </div>
+
+            {/* Modal Footer Hints */}
+            <div className={`px-4 py-2.5 border-t ${themeClasses.borderMuted} flex items-center justify-between text-[11px] font-mono ${themeClasses.meta}`}>
+              <div className="flex items-center gap-3">
+                <span>
+                  <kbd className={`px-1.5 py-0.5 rounded border mr-1 ${themeClasses.kbdPill}`}>↑↓</kbd>
+                  navigate
+                </span>
+                <span>
+                  <kbd className={`px-1.5 py-0.5 rounded border mr-1 ${themeClasses.kbdPill}`}>↵</kbd>
+                  open
+                </span>
+              </div>
+              <span>
+                <kbd className={`px-1.5 py-0.5 rounded border mr-1 ${themeClasses.kbdPill}`}>esc</kbd>
+                close
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ------------------------------------------------------------ */}
+      {/* MAIN CONTENT CONTAINER (900PX MAX-WIDTH)                     */}
+      {/* ------------------------------------------------------------ */}
+      <div className="flex-1 w-full max-w-[900px] mx-auto">
+        {/* ========================================================== */}
+        {/* VIEW 1: HOME PAGE                                          */}
+        {/* ========================================================== */}
+        {currentView === 'posts' && (
+          <div className="animate-fade-up">
+            {/* HERO / PROFILE SECTION */}
+            <section className="pt-10 pb-12 sm:pt-14 sm:pb-16 px-5 sm:px-8 flex flex-col items-center text-center sm:flex-row sm:items-center sm:text-left gap-7 sm:gap-10">
+              {/* Studio Portrait Avatar */}
+              <div className="relative shrink-0">
+                <div
+                  className={`relative rounded-full p-[3px] ${
+                    isPaper
+                      ? 'bg-gradient-to-b from-zinc-200 to-zinc-300/70'
+                      : 'bg-gradient-to-b from-white/20 via-white/[0.06] to-transparent'
+                  }`}
+                >
+                  <img
+                    src={PROFILE.avatar}
+                    alt={PROFILE.name}
+                    className={`w-[154px] h-[154px] sm:w-[174px] sm:h-[174px] rounded-full object-cover object-top select-none ${themeClasses.avatarRing}`}
+                  />
+                </div>
+              </div>
+
+              {/* Intro Information */}
+              <div className="flex-1 min-w-0 flex flex-col items-center sm:items-start text-center sm:text-left w-full">
+                {/* Headline + RSS Trigger */}
+                <div className="flex items-center justify-center sm:justify-start gap-2.5">
+                  <h1
+                    className={`font-heading text-[28px] sm:text-[34px] md:text-[38px] font-extrabold tracking-[-0.03em] leading-[1.15] ${themeClasses.headline}`}
+                  >
+                    Hi, I'm{' '}
+                    <span className={`inline-block ${themeClasses.handleText}`}>
+                      <span className="font-semibold opacity-80">@</span>
+                      {PROFILE.handle.replace(/^@/, '')}
+                    </span>
+                    .
+                  </h1>
+                  <button
+                    onClick={handleScrollToPosts}
+                    className={`inline-flex items-center justify-center w-7 h-7 rounded-lg border transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 ${themeClasses.rssIcon}`}
+                    title="Latest Blog Posts"
+                    aria-label="Jump to Latest Blog Posts"
+                  >
+                    <Rss size={14} className="stroke-[2.2]" />
+                  </button>
+                </div>
+
+                {/* Description lines */}
+                <div
+                  className={`mt-3.5 space-y-1 text-[14.5px] sm:text-[15.5px] leading-[1.65] max-w-[480px] sm:max-w-[540px] ${themeClasses.profileDesc}`}
+                >
+                  <p className={`font-medium ${isPaper ? 'text-zinc-800' : 'text-slate-200'}`}>
+                    {PROFILE.descriptionLines[0]}
+                  </p>
+                  <TypewriterLine themeClasses={themeClasses} />
+                  <p>{PROFILE.descriptionLines[1]}</p>
+                </div>
+
+                {/* Social Action Buttons */}
+                <div className="mt-5 flex items-center justify-center sm:justify-start gap-2.5">
+                  <a
+                    href={PROFILE.github}
+                    target="_blank"
+                    rel="noreferrer"
+                    className={`group inline-flex items-center justify-center w-9 h-9 rounded-lg border transition-all duration-200 cursor-pointer hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 ${themeClasses.socialIcon}`}
+                    title="GitHub Profile"
+                    aria-label="GitHub"
+                  >
+                    <GithubIcon size={18} className="w-[18px] h-[18px]" />
+                  </a>
+
+                  <a
+                    href={PROFILE.linkedin}
+                    target="_blank"
+                    rel="noreferrer"
+                    className={`group inline-flex items-center justify-center w-9 h-9 rounded-lg border transition-all duration-200 cursor-pointer hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 ${themeClasses.socialIcon}`}
+                    title="LinkedIn Profile"
+                    aria-label="LinkedIn"
+                  >
+                    <LinkedinIcon size={18} className="w-[18px] h-[18px]" />
+                  </a>
+
+                  <a
+                    href={`mailto:${PROFILE.email}`}
+                    className={`group inline-flex items-center justify-center w-9 h-9 rounded-lg border transition-all duration-200 cursor-pointer hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 ${themeClasses.socialIcon}`}
+                    title={`Send email to ${PROFILE.email}`}
+                    aria-label="Email"
+                  >
+                    <Mail size={18} className="w-[18px] h-[18px]" strokeWidth={1.9} />
+                  </a>
+                </div>
+              </div>
             </section>
 
-            {/* Divider between Featured Projects and Tech & Skills */}
-            <div className="px-[22px] sm:px-8">
-              <div
-                className={`border-t ${themeClasses.border}`}
-                style={{ borderTopWidth: '1px' }}
-              />
+            {/* Hairline Divider */}
+            <div className="px-5 sm:px-8">
+              <div className={`border-t ${themeClasses.border}`} />
+            </div>
+
+            {/* ====================================================== */}
+            {/* 02 FEATURED PROJECTS SECTION                           */}
+            {/* ====================================================== */}
+            <section id="featured-projects" className="py-12 sm:py-16 px-5 sm:px-8 text-left">
+              <div className="mb-7 sm:mb-9 flex items-baseline justify-between gap-4">
+                <h2 className={`font-heading text-[22px] sm:text-[26px] font-bold tracking-[-0.025em] ${themeClasses.headline}`}>
+                  Featured Projects
+                </h2>
+                <button
+                  onClick={handleGoProjects}
+                  className={`hidden sm:inline-flex items-center gap-1.5 text-[13px] font-mono ${themeClasses.accentLink} transition-colors cursor-pointer group shrink-0 whitespace-nowrap`}
+                >
+                  <span>all projects</span>
+                  <ArrowRight size={14} className="transition-transform duration-200 group-hover:translate-x-1" />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+                {FEATURED_PROJECTS.slice(0, 2).map((project) => (
+                  <ProjectCard
+                    key={project.id}
+                    project={project}
+                    onOpen={handleOpenProject}
+                    themeClasses={themeClasses}
+                    isPaper={isPaper}
+                  />
+                ))}
+              </div>
+
+              {/* Mobile All Projects Link */}
+              <div className="mt-5 sm:hidden flex justify-end">
+                <button
+                  onClick={handleGoProjects}
+                  className={`inline-flex items-center gap-1.5 text-[13px] font-mono ${themeClasses.accentLink} cursor-pointer group`}
+                >
+                  <span>all projects</span>
+                  <ArrowRight size={14} className="transition-transform duration-200 group-hover:translate-x-1" />
+                </button>
+              </div>
+            </section>
+
+            {/* Hairline Divider */}
+            <div className="px-5 sm:px-8">
+              <div className={`border-t ${themeClasses.border}`} />
             </div>
 
             {/* ====================================================== */}
@@ -898,150 +1190,117 @@ export default function Portfolio() {
             {/* ====================================================== */}
             <TechStackSection themeClasses={themeClasses} theme={theme} />
 
-            {/* Divider between Tech & Skills and Technical Writing */}
-            <div className="px-[22px] sm:px-8">
-              <div
-                className={`border-t ${themeClasses.border}`}
-                style={{ borderTopWidth: '1px' }}
-              />
+            {/* Hairline Divider */}
+            <div className="px-5 sm:px-8">
+              <div className={`border-t ${themeClasses.border}`} />
             </div>
 
             {/* ====================================================== */}
-            {/* 04 BLOGS & ARTICLES SECTION                           */}
+            {/* 04 LATEST BLOG POSTS SECTION                           */}
             {/* ====================================================== */}
-            <section id="recent-posts" className="pt-7 sm:pt-9 pb-[40px] px-[22px] sm:px-8 text-left">
-              {/* Section Header */}
-              <div className="mb-6 sm:mb-8 flex items-baseline justify-between gap-4">
-                <h2 className={`text-[23px] sm:text-[28px] font-bold tracking-tight ${themeClasses.headline}`}>
+            <section id="recent-posts" className="py-12 sm:py-16 px-5 sm:px-8 text-left">
+              <div className="mb-7 sm:mb-9">
+                <h2 className={`font-heading text-[22px] sm:text-[26px] font-bold tracking-[-0.025em] ${themeClasses.headline}`}>
                   Latest Blog Posts
                 </h2>
               </div>
 
-              <div className="flex flex-col space-y-8 sm:space-y-12 md:space-y-14">
-                {filteredPosts.map((post) => (
-                  <article key={post.id} className="group text-left pb-2 sm:pb-3">
-                    {/* Title */}
-                    <h3 className="mb-1.5">
-                      <button
-                        onClick={() => handleOpenPost(post.id)}
-                        className={`text-[16px] sm:text-[18px] font-medium ${themeClasses.postTitle} hover:underline cursor-pointer transition-colors text-left block leading-snug`}
-                      >
-                        {post.title}
-                      </button>
-                    </h3>
-
-                    {/* Metadata */}
-                    <div className={`flex flex-wrap items-center gap-1.5 text-[11px] sm:text-[13px] italic ${themeClasses.meta} mb-2`}>
-                      <Calendar size={11} className="shrink-0 opacity-80 not-italic" />
-                      <span>{post.date}</span>
+              <div className="flex flex-col gap-3.5">
+                {POSTS.map((post) => (
+                  <article
+                    key={post.id}
+                    onClick={() => handleOpenPost(post.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        handleOpenPost(post.id);
+                      }
+                    }}
+                    role="button"
+                    tabIndex={0}
+                    className={`group rounded-2xl border p-5 sm:p-6 transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 ${themeClasses.postRowBase} ${themeClasses.postRowHover}`}
+                  >
+                    {/* Metadata Row */}
+                    <div className={`flex flex-wrap items-center gap-2 text-[12px] font-mono ${themeClasses.meta} mb-2`}>
+                      <span className="inline-flex items-center gap-1.5">
+                        <Calendar size={12} className="shrink-0 opacity-75" />
+                        <span>{post.date}</span>
+                      </span>
                       {post.category && (
                         <>
-                          <span className="opacity-50">·</span>
-                          <span className={themeClasses.metaAccent}>{post.category}</span>
+                          <span className="opacity-35">·</span>
+                          <span className={`${themeClasses.metaAccent} font-medium`}>{post.category}</span>
                         </>
                       )}
                     </div>
 
-                    {/* Description */}
-                    <p
-                      onClick={() => handleOpenPost(post.id)}
-                      className={`text-[14px] sm:text-[16px] leading-[1.6] ${themeClasses.desc} cursor-pointer opacity-90 group-hover:opacity-100 transition-opacity`}
-                    >
+                    {/* Title + Directional Cue */}
+                    <div className="flex items-start justify-between gap-4">
+                      <h3
+                        className={`font-heading text-[17px] sm:text-[19px] font-semibold tracking-[-0.015em] leading-snug transition-colors ${themeClasses.postTitle}`}
+                      >
+                        {post.title}
+                      </h3>
+                      <ArrowUpRight
+                        size={17}
+                        className={`shrink-0 mt-1 opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-200 ${themeClasses.accentText}`}
+                      />
+                    </div>
+
+                    {/* Excerpt */}
+                    <p className={`mt-2 text-[14px] sm:text-[15px] leading-[1.65] max-w-[68ch] ${themeClasses.cardDesc}`}>
                       {post.description}
                     </p>
                   </article>
                 ))}
-
-                {filteredPosts.length === 0 && (
-                  <div className={`text-center py-10 text-[14px] sm:text-[16px] ${themeClasses.meta}`}>
-                    No posts found matching "{searchQuery}".
-                  </div>
-                )}
               </div>
             </section>
           </div>
         )}
 
         {/* ========================================================== */}
-        {/* VIEW: ALL PROJECTS PAGE                                    */}
+        {/* VIEW 2: ALL PROJECTS PAGE                                  */}
         {/* ========================================================== */}
         {currentView === 'projects' && (
-          <section className="pb-16 sm:pb-20 pt-4 sm:pt-6 px-[22px] sm:px-8 space-y-6 text-left">
-            {/* Top Back Button */}
+          <section className="py-10 sm:py-14 px-5 sm:px-8 space-y-8 text-left animate-fade-up">
             <div>
               <button
                 onClick={handleGoHome}
                 aria-label="Back to home"
-                title="Back to home"
-                className={`inline-flex items-center gap-1.5 text-[13px] sm:text-[14px] font-mono ${themeClasses.accentLink} transition-transform duration-200 hover:-translate-x-1 cursor-pointer`}
+                className={`inline-flex items-center gap-1.5 text-[13px] font-mono ${themeClasses.accentLink} transition-transform duration-200 hover:-translate-x-0.5 cursor-pointer`}
               >
-                <ArrowLeft size={17} />
+                <ArrowLeft size={15} />
                 <span>Home</span>
               </button>
             </div>
 
-            {/* Page Header */}
-            <div className={`space-y-1.5 border-b ${themeClasses.borderMuted} pb-4`}>
-              <h1 className={`text-[24px] sm:text-[28px] md:text-[30px] font-bold tracking-tight ${themeClasses.headline}`}>
+            <div className={`space-y-2.5 border-b ${themeClasses.borderMuted} pb-6`}>
+              <h1 className={`font-heading text-[28px] sm:text-[34px] font-extrabold tracking-[-0.03em] ${themeClasses.headline}`}>
                 All Projects
               </h1>
-              <p className={`text-[13px] sm:text-[14px] ${themeClasses.meta} font-mono`}>
+              <p className={`text-[14.5px] sm:text-[15.5px] max-w-[60ch] leading-relaxed ${themeClasses.meta}`}>
                 Production AI systems, intelligent pipelines, and low-latency backends.
               </p>
             </div>
 
-            {/* Grid of all projects */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5 pt-2">
-              {filteredProjects.map((project) => (
-                <div
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+              {FEATURED_PROJECTS.map((project) => (
+                <ProjectCard
                   key={project.id}
-                  onClick={() => handleOpenProject(project.id)}
-                  className={`rounded-xl border p-5 sm:p-6 transition-all duration-200 cursor-pointer group flex flex-col justify-between ${themeClasses.projectCardBg} ${themeClasses.projectCardHover}`}
-                >
-                  <div>
-                    {/* Project Name */}
-                    <h3 className={`text-[16.5px] sm:text-[18px] font-bold tracking-tight mb-2 group-hover:text-[#38bdf8] transition-colors ${themeClasses.projectTitle}`}>
-                      {project.title}
-                    </h3>
-
-                    {/* Project Description Detail */}
-                    <p className={`text-[13px] sm:text-[14px] leading-relaxed ${themeClasses.footer}`}>
-                      {project.description || project.subtitle}
-                    </p>
-                  </div>
-
-                  {/* Tech Stack in Project Box */}
-                  {(project.techStack || project.mainTech) && (
-                    <div className={`mt-4 pt-3 border-t ${themeClasses.borderMuted} flex flex-wrap gap-1.5`}>
-                      {(project.techStack || project.mainTech).map((tech) => (
-                        <span
-                          key={tech}
-                          className={`text-[11px] sm:text-[11.5px] px-2 py-0.5 rounded border font-mono shadow-none ${themeClasses.projectTagPill}`}
-                        >
-                          {tech}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </div>
+                  project={project}
+                  onOpen={handleOpenProject}
+                  themeClasses={themeClasses}
+                  isPaper={isPaper}
+                />
               ))}
-
-              {filteredProjects.length === 0 && (
-                <div className={`col-span-full text-center py-10 text-[14px] ${themeClasses.meta}`}>
-                  No projects found matching "{searchQuery}".
-                </div>
-              )}
             </div>
 
-            {/* Bottom Back Button */}
             <div className={`pt-6 border-t ${themeClasses.borderMuted}`}>
               <button
                 onClick={handleGoHome}
-                aria-label="Back to home"
-                title="Back to home"
-                className={`inline-flex items-center gap-1.5 text-[13px] sm:text-[14px] font-mono ${themeClasses.accentLink} transition-transform duration-200 hover:-translate-x-1 cursor-pointer`}
+                className={`inline-flex items-center gap-1.5 text-[13px] font-mono ${themeClasses.accentLink} transition-transform duration-200 hover:-translate-x-0.5 cursor-pointer`}
               >
-                <ArrowLeft size={17} />
+                <ArrowLeft size={15} />
                 <span>Back to Home</span>
               </button>
             </div>
@@ -1049,109 +1308,195 @@ export default function Portfolio() {
         )}
 
         {/* ========================================================== */}
-        {/* VIEW: PROJECT DETAIL PAGE (NO POPUP MODAL)                 */}
+        {/* VIEW 3: PROJECT DETAIL CASE STUDY                          */}
         {/* ========================================================== */}
         {currentView === 'project-detail' && activeProject && (
-          <main className="pb-16 sm:pb-20 pt-4 sm:pt-6 px-[22px] sm:px-8 space-y-6 text-left font-mono">
-            {/* Top Back Button */}
+          <main className="py-10 sm:py-14 px-5 sm:px-8 space-y-9 text-left animate-fade-up">
+            {/* Top Back Navigation */}
             <div>
               <button
                 onClick={handleBackFromProject}
-                aria-label="Back"
-                title="Back"
-                className={`inline-flex items-center gap-1.5 text-[13px] sm:text-[14px] font-mono ${themeClasses.accentLink} transition-transform duration-200 hover:-translate-x-1 cursor-pointer`}
+                className={`inline-flex items-center gap-1.5 text-[13px] font-mono ${themeClasses.accentLink} transition-transform duration-200 hover:-translate-x-0.5 cursor-pointer`}
               >
-                <ArrowLeft size={17} />
+                <ArrowLeft size={15} />
                 <span>{previousView === 'projects' ? 'Back to Projects' : 'Back to Home'}</span>
               </button>
             </div>
 
             {/* Project Header */}
-            <div className={`space-y-2 border-b ${themeClasses.borderMuted} pb-4`}>
-              <h1 className={`text-[24px] sm:text-[28px] md:text-[30px] font-bold tracking-tight ${themeClasses.projectTitle}`}>
+            <div className={`space-y-4 border-b ${themeClasses.borderMuted} pb-7`}>
+              <div className="flex flex-wrap items-center gap-2.5 text-[11.5px] font-mono">
+                <span className={`font-semibold ${themeClasses.accentText}`}>
+                  {activeProject.number}
+                </span>
+                <span className={`opacity-35 ${themeClasses.meta}`}>/</span>
+                <span className={`uppercase tracking-[0.08em] ${themeClasses.meta}`}>
+                  {activeProject.category}
+                </span>
+                {activeProject.status && (
+                  <span
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[11px] font-medium ${themeClasses.statusBadge}`}
+                  >
+                    <span className="w-1.5 h-1.5 rounded-full bg-current" />
+                    <span>{activeProject.status}</span>
+                  </span>
+                )}
+              </div>
+
+              <h1 className={`font-heading text-[28px] sm:text-[36px] font-extrabold tracking-[-0.03em] leading-[1.15] ${themeClasses.projectTitle}`}>
                 {activeProject.title}
               </h1>
 
-              <p className={`text-[13.5px] sm:text-[15px] leading-relaxed ${themeClasses.meta}`}>
+              <p className={`text-[15px] sm:text-[17px] leading-[1.6] max-w-[64ch] ${themeClasses.meta}`}>
                 {activeProject.subtitle}
               </p>
+
+              {/* Quick Action Buttons */}
+              <div className="flex flex-wrap items-center gap-3 pt-2">
+                {activeProject.github && (
+                  <a
+                    href={activeProject.github}
+                    target="_blank"
+                    rel="noreferrer"
+                    className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-[13.5px] transition-all duration-150 cursor-pointer ${themeClasses.primaryBtn}`}
+                  >
+                    <GithubIcon size={15} />
+                    <span>View Source</span>
+                    <ArrowUpRight size={14} />
+                  </a>
+                )}
+
+                {activeProject.articleId && (
+                  <button
+                    onClick={() => handleOpenPost(activeProject.articleId)}
+                    className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg border text-[13.5px] font-medium transition-all duration-150 cursor-pointer ${themeClasses.secondaryBtn}`}
+                  >
+                    <FileText size={15} />
+                    <span>Read Article</span>
+                  </button>
+                )}
+              </div>
             </div>
 
-            {/* Metrics Row */}
+            {/* Key Metrics Strip */}
             {activeProject.metrics && activeProject.metrics.length > 0 && (
-              <div className="flex flex-wrap gap-2 pt-1">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 {activeProject.metrics.map((metric, mIdx) => (
-                  <span
+                  <div
                     key={mIdx}
-                    className={`text-[11.5px] sm:text-[12px] px-2.5 py-1 rounded font-mono ${themeClasses.tagPill}`}
+                    className={`px-4 py-3.5 rounded-xl border font-mono text-[12.5px] sm:text-[13px] font-medium flex items-center gap-2.5 ${themeClasses.metricCard}`}
                   >
-                    {metric}
-                  </span>
+                    <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${isPaper ? 'bg-sky-600' : 'bg-sky-400'}`} />
+                    <span>{metric}</span>
+                  </div>
                 ))}
               </div>
             )}
 
-            {/* Problem & Solution Clean Text */}
-            <div className={`space-y-5 text-[14px] sm:text-[15.5px] leading-[1.75] ${themeClasses.desc}`}>
+            {/* Problem & Solution Side-by-Side Editorial Cards */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
               {activeProject.problem && (
-                <div>
-                  <h3 className={`text-[12px] sm:text-[13px] uppercase font-semibold tracking-wider ${themeClasses.accentText} mb-1.5`}>
+                <div className={`rounded-2xl border p-5 sm:p-6 space-y-2.5 ${themeClasses.cardBg}`}>
+                  <h2 className={`text-[11.5px] font-mono uppercase font-semibold tracking-[0.12em] ${themeClasses.meta}`}>
                     Problem
-                  </h3>
-                  <p>{activeProject.problem}</p>
+                  </h2>
+                  <p className={`text-[14.5px] sm:text-[15px] leading-[1.75] ${themeClasses.desc}`}>
+                    {activeProject.problem}
+                  </p>
                 </div>
               )}
 
               {activeProject.solution && (
-                <div>
-                  <h3 className={`text-[12px] sm:text-[13px] uppercase font-semibold tracking-wider ${themeClasses.accentText} mb-1.5`}>
+                <div className={`rounded-2xl border p-5 sm:p-6 space-y-2.5 ${themeClasses.cardBg}`}>
+                  <h2 className={`text-[11.5px] font-mono uppercase font-semibold tracking-[0.12em] ${themeClasses.accentText}`}>
                     Solution
-                  </h3>
-                  <p>{activeProject.solution}</p>
+                  </h2>
+                  <p className={`text-[14.5px] sm:text-[15px] leading-[1.75] ${themeClasses.desc}`}>
+                    {activeProject.solution}
+                  </p>
                 </div>
               )}
             </div>
 
-            {/* Architecture Steps (Simple Clean List) */}
+            {/* Pipeline Flow Connected Stepper */}
             {activeProject.pipelineSteps && (
-              <div className="space-y-2 pt-2">
-                <h3 className={`text-[12px] sm:text-[13px] uppercase font-semibold tracking-wider ${themeClasses.accentText}`}>
-                  Pipeline Flow
-                </h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-                  {activeProject.pipelineSteps.map((s) => (
-                    <div
-                      key={s.step}
-                      className={`p-3 rounded-lg border ${themeClasses.cardBg} flex items-start gap-2.5`}
-                    >
-                      <span className={`text-[10px] font-bold font-mono px-1.5 py-0.5 rounded border ${themeClasses.metricPill}`}>
-                        {s.step}
-                      </span>
-                      <div>
-                        <div className={`text-[12.5px] font-semibold ${themeClasses.headline}`}>
-                          {s.label}
+              <div className="space-y-4">
+                <div className={`flex items-center gap-2 text-[11.5px] font-mono uppercase font-semibold tracking-[0.12em] ${themeClasses.accentText}`}>
+                  <Workflow size={14} />
+                  <h2>Pipeline Flow</h2>
+                </div>
+
+                <div className={`rounded-2xl border p-4 sm:p-5 ${themeClasses.cardBg}`}>
+                  <div className="grid grid-cols-1 sm:grid-cols-5 gap-3 sm:gap-2.5">
+                    {activeProject.pipelineSteps.map((s, idx) => (
+                      <div
+                        key={s.step}
+                        className={`relative rounded-xl border p-3.5 flex sm:flex-col items-start gap-3 sm:gap-2 ${themeClasses.surfaceSubtle}`}
+                      >
+                        <div className="flex items-center justify-between sm:w-full shrink-0">
+                          <span
+                            className={`text-[11px] font-mono font-semibold px-2 py-0.5 rounded-md border ${themeClasses.tagPill}`}
+                          >
+                            {s.step}
+                          </span>
+                          {idx < activeProject.pipelineSteps.length - 1 && (
+                            <ArrowRight
+                              size={13}
+                              className={`hidden sm:block opacity-35 ${themeClasses.meta}`}
+                            />
+                          )}
                         </div>
-                        <div className={`text-[11.5px] leading-snug ${themeClasses.meta} mt-0.5`}>
-                          {s.desc}
+                        <div className="min-w-0">
+                          <div className={`text-[13.5px] font-heading font-semibold ${themeClasses.headline}`}>
+                            {s.label}
+                          </div>
+                          <div className={`text-[12px] leading-[1.5] mt-1 ${themeClasses.meta}`}>
+                            {s.desc}
+                          </div>
                         </div>
                       </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* System Architecture Diagram (Existing Content) */}
+            {activeProject.architectureDiagram && (
+              <div className="space-y-3">
+                <div className={`flex items-center gap-2 text-[11.5px] font-mono uppercase font-semibold tracking-[0.12em] ${themeClasses.meta}`}>
+                  <Terminal size={14} />
+                  <span>Architecture</span>
+                </div>
+                <div className={`rounded-2xl border overflow-hidden ${themeClasses.codeBox}`}>
+                  <div className={`px-4 py-2.5 border-b flex items-center justify-between text-[11.5px] font-mono ${themeClasses.codeHeader}`}>
+                    <div className="flex items-center gap-1.5">
+                      <span className="w-2.5 h-2.5 rounded-full bg-white/15" />
+                      <span className="w-2.5 h-2.5 rounded-full bg-white/15" />
+                      <span className="w-2.5 h-2.5 rounded-full bg-white/15" />
                     </div>
-                  ))}
+                    <span className="opacity-75">{activeProject.id}.arch</span>
+                  </div>
+                  <div className="p-4 sm:p-5 overflow-x-auto">
+                    <pre className="font-mono text-[11.5px] sm:text-[12.5px] leading-[1.55] text-sky-300/95 whitespace-pre">
+                      {activeProject.architectureDiagram}
+                    </pre>
+                  </div>
                 </div>
               </div>
             )}
 
             {/* Complete Tech Stack */}
-            <div className="space-y-2 pt-2">
-              <div className={`flex items-center gap-1.5 text-[11px] sm:text-[12px] font-semibold uppercase tracking-wider ${themeClasses.meta}`}>
-                <Boxes size={13} />
+            <div className="space-y-3">
+              <div className={`flex items-center gap-2 text-[11.5px] font-mono font-semibold uppercase tracking-[0.12em] ${themeClasses.meta}`}>
+                <Boxes size={14} />
                 <span>Complete Tech Stack</span>
               </div>
-              <div className="flex flex-wrap gap-1.5 sm:gap-2">
+              <div className="flex flex-wrap gap-2">
                 {activeProject.techStack.map((tech) => (
                   <span
                     key={tech}
-                    className={`text-[11.5px] sm:text-[12.5px] px-2.5 py-1 rounded font-mono border ${themeClasses.projectTagPill}`}
+                    className={`text-[12px] px-3 py-1.5 rounded-lg font-mono border ${themeClasses.projectTagPill}`}
                   >
                     {tech}
                   </span>
@@ -1159,98 +1504,129 @@ export default function Portfolio() {
               </div>
             </div>
 
-            {/* Action Buttons */}
-            <div className={`flex flex-wrap items-center gap-4 pt-5 border-t ${themeClasses.borderMuted}`}>
-              {activeProject.github && (
-                <a
-                  href={activeProject.github}
-                  target="_blank"
-                  rel="noreferrer"
-                  className={`inline-flex items-center gap-1.5 text-[13px] sm:text-[14px] ${themeClasses.accentLink} font-medium`}
-                >
-                  <GithubIcon size={15} />
-                  <span>View Source</span>
-                  <ArrowUpRight size={13} />
-                </a>
-              )}
-
-              {activeProject.articleId && (
-                <button
-                  onClick={() => handleOpenPost(activeProject.articleId)}
-                  className={`inline-flex items-center gap-1.5 text-[13px] sm:text-[14px] ${themeClasses.accentLink} font-medium cursor-pointer`}
-                >
-                  <FileText size={14} />
-                  <span>Read Article</span>
-                  <ArrowUpRight size={13} />
-                </button>
-              )}
-            </div>
-
-            {/* Bottom Back Button */}
-            <div className={`pt-6 border-t ${themeClasses.borderMuted}`}>
+            {/* Bottom Navigation */}
+            <div className={`pt-6 border-t ${themeClasses.borderMuted} flex flex-wrap items-center justify-between gap-4`}>
               <button
                 onClick={handleBackFromProject}
-                aria-label="Back"
-                title="Back"
-                className={`inline-flex items-center gap-1.5 text-[13px] sm:text-[14px] font-mono ${themeClasses.accentLink} transition-transform duration-200 hover:-translate-x-1 cursor-pointer`}
+                className={`inline-flex items-center gap-1.5 text-[13px] font-mono ${themeClasses.accentLink} transition-transform duration-200 hover:-translate-x-0.5 cursor-pointer`}
               >
-                <ArrowLeft size={17} />
+                <ArrowLeft size={15} />
                 <span>{previousView === 'projects' ? 'Back to Projects' : 'Back to Home'}</span>
               </button>
+
+              <div className="flex items-center gap-4">
+                {activeProject.github && (
+                  <a
+                    href={activeProject.github}
+                    target="_blank"
+                    rel="noreferrer"
+                    className={`inline-flex items-center gap-1.5 text-[13px] font-mono ${themeClasses.accentLink}`}
+                  >
+                    <GithubIcon size={14} />
+                    <span>View Source</span>
+                    <ArrowUpRight size={13} />
+                  </a>
+                )}
+                {activeProject.articleId && (
+                  <button
+                    onClick={() => handleOpenPost(activeProject.articleId)}
+                    className={`inline-flex items-center gap-1.5 text-[13px] font-mono ${themeClasses.accentLink} cursor-pointer`}
+                  >
+                    <FileText size={14} />
+                    <span>Read Article</span>
+                  </button>
+                )}
+              </div>
             </div>
           </main>
         )}
 
         {/* ========================================================== */}
-        {/* VIEW 2: FULL POST ARTICLE READER                           */}
+        {/* VIEW 4: FULL POST ARTICLE READER                           */}
         {/* ========================================================== */}
         {currentView === 'reader' && activePost && (
-          <main className="pb-16 sm:pb-20 pt-4 sm:pt-6 px-[22px] sm:px-8 space-y-5 sm:space-y-6 text-left">
+          <main className="py-10 sm:py-14 px-5 sm:px-8 space-y-8 text-left animate-fade-up">
             {/* Back button */}
             <div>
               <button
                 onClick={handleBackToPosts}
                 aria-label="Back to home"
-                title="Back to home"
-                className={`inline-flex items-center ${themeClasses.accentLink} transition-transform duration-200 hover:-translate-x-1 cursor-pointer`}
+                className={`inline-flex items-center gap-1.5 text-[13px] font-mono ${themeClasses.accentLink} transition-transform duration-200 hover:-translate-x-0.5 cursor-pointer`}
               >
-                <ArrowLeft size={19} />
+                <ArrowLeft size={15} />
+                <span>Back to Home</span>
               </button>
             </div>
 
-            {/* Post Header */}
-            <div className={`space-y-1.5 sm:space-y-2 border-b ${themeClasses.borderMuted} pb-3`}>
-              <h1 className={`text-[22px] sm:text-[26px] md:text-[28px] font-bold tracking-tight leading-snug ${themeClasses.postTitle}`}>
+            {/* Article Header */}
+            <header className={`space-y-4 border-b ${themeClasses.borderMuted} pb-7`}>
+              <div className={`flex flex-wrap items-center gap-2.5 text-[12.5px] font-mono ${themeClasses.meta}`}>
+                <span className="inline-flex items-center gap-1.5">
+                  <Calendar size={13} />
+                  <span>{activePost.date}</span>
+                </span>
+                <span className="opacity-35">·</span>
+                <span className={`px-2.5 py-0.5 rounded-full border text-[11.5px] ${themeClasses.tagPill}`}>
+                  {activePost.category}
+                </span>
+              </div>
+
+              <h1 className={`font-heading text-[26px] sm:text-[34px] font-extrabold tracking-[-0.03em] leading-[1.2] ${themeClasses.headline}`}>
                 {activePost.title}
               </h1>
+            </header>
 
-              <div className={`flex flex-wrap items-center gap-1.5 sm:gap-2 text-[12px] sm:text-[14px] italic ${themeClasses.meta}`}>
-                <div className="flex items-center gap-1">
-                  <Calendar size={12} className="not-italic" />
-                  <span>{activePost.date}</span>
-                </div>
-                <span>·</span>
-                <span className={themeClasses.metaAccent}>{activePost.category}</span>
-              </div>
-            </div>
-
-            {/* Article Body Paragraphs */}
-            <div className={`text-[14px] sm:text-[16px] leading-[1.7] space-y-3.5 sm:space-y-4 ${themeClasses.desc}`}>
+            {/* Article Prose */}
+            <div className={`max-w-[68ch] text-[15.5px] sm:text-[16.5px] leading-[1.8] space-y-5 ${themeClasses.desc}`}>
               {activePost.fullContent?.map((paragraph, pIdx) => (
                 <p key={pIdx}>{paragraph}</p>
               ))}
             </div>
 
-            {/* Architecture / Key Highlights */}
-            {activePost.highlights && (
-              <div className="space-y-2 text-[13.5px] sm:text-[15px] pt-1">
-                <div className={`${themeClasses.accentText} font-semibold text-[13px] sm:text-[14px] uppercase tracking-wider`}>
-                  Key Highlights
+            {/* Code Snippet Block (Existing Content) */}
+            {activePost.codeSnippet && (
+              <div className={`rounded-2xl border overflow-hidden ${themeClasses.codeBox}`}>
+                <div className={`px-4 py-2.5 border-b flex items-center justify-between text-[12px] font-mono ${themeClasses.codeHeader}`}>
+                  <div className="flex items-center gap-2">
+                    <Code2 size={14} className="text-sky-400" />
+                    <span>python</span>
+                  </div>
+                  <button
+                    onClick={() => handleCopyCode(activePost.codeSnippet)}
+                    className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md hover:bg-white/10 text-slate-300 transition-colors cursor-pointer"
+                    aria-label="Copy code snippet"
+                  >
+                    {copiedCode ? (
+                      <>
+                        <Check size={13} className="text-emerald-400" />
+                        <span className="text-emerald-400 text-[11.5px]">Copied</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy size={13} />
+                        <span className="text-[11.5px]">Copy</span>
+                      </>
+                    )}
+                  </button>
                 </div>
-                <ul className={`space-y-1.5 ${themeClasses.desc}`}>
+                <div className="p-4 sm:p-5 overflow-x-auto">
+                  <pre className="font-mono text-[12.5px] sm:text-[13.5px] leading-[1.7] text-slate-200 whitespace-pre">
+                    <code>{activePost.codeSnippet}</code>
+                  </pre>
+                </div>
+              </div>
+            )}
+
+            {/* Key Highlights Callout Card */}
+            {activePost.highlights && (
+              <div className={`rounded-2xl border p-5 sm:p-6 space-y-3.5 ${themeClasses.cardBg}`}>
+                <h2 className={`font-mono text-[11.5px] uppercase font-semibold tracking-[0.12em] ${themeClasses.accentText}`}>
+                  Key Highlights
+                </h2>
+                <ul className={`space-y-2.5 text-[14.5px] sm:text-[15.5px] leading-[1.65] ${themeClasses.desc}`}>
                   {activePost.highlights.map((item, i) => (
-                    <li key={i} className="flex items-start gap-1.5">
-                      <span className={`${themeClasses.accentText} font-bold`}>›</span>
+                    <li key={i} className="flex items-start gap-2.5">
+                      <span className={`font-mono font-bold mt-[1px] ${themeClasses.accentText}`}>›</span>
                       <span>{item}</span>
                     </li>
                   ))}
@@ -1258,13 +1634,13 @@ export default function Portfolio() {
               </div>
             )}
 
-            {/* Tech Stack Pills & GitHub Link */}
-            <div className={`pt-2 flex flex-wrap items-center justify-between gap-2.5 border-t ${themeClasses.borderMuted}`}>
-              <div className="flex flex-wrap gap-1.5">
+            {/* Tags & GitHub Link */}
+            <div className={`pt-6 flex flex-wrap items-center justify-between gap-4 border-t ${themeClasses.borderMuted}`}>
+              <div className="flex flex-wrap gap-2">
                 {activePost.tags?.map((tag) => (
                   <span
                     key={tag}
-                    className={`text-[12px] sm:text-[13px] px-2 sm:px-2.5 py-0.5 rounded ${themeClasses.tagPill}`}
+                    className={`text-[12px] px-2.5 py-1 rounded-md border font-mono ${themeClasses.tagPill}`}
                   >
                     {tag}
                   </span>
@@ -1276,56 +1652,59 @@ export default function Portfolio() {
                   href={activePost.github}
                   target="_blank"
                   rel="noreferrer"
-                  className={`group inline-flex items-center gap-1.5 text-[13.5px] sm:text-[15px] ${themeClasses.accentLink} font-medium`}
+                  className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg border text-[13.5px] font-medium transition-colors ${themeClasses.secondaryBtn}`}
                 >
-                  <GithubIcon
-                    size={16}
-                    className="w-4 h-4 transition-transform duration-300 ease-out origin-center group-hover:rotate-6"
-                    strokeWidth={2}
-                  />
+                  <GithubIcon size={15} />
                   <span>View on GitHub</span>
-                  <ArrowUpRight size={14} className="transition-transform duration-300 ease-out group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                  <ArrowUpRight size={14} />
                 </a>
               )}
             </div>
 
             {/* Bottom Back Button */}
-            <div className={`pt-4 border-t ${themeClasses.borderMuted}`}>
+            <div className={`pt-5 border-t ${themeClasses.borderMuted}`}>
               <button
                 onClick={handleBackToPosts}
-                aria-label="Back to home"
-                title="Back to home"
-                className={`inline-flex items-center ${themeClasses.accentLink} transition-transform duration-200 hover:-translate-x-1 cursor-pointer`}
+                className={`inline-flex items-center gap-1.5 text-[13px] font-mono ${themeClasses.accentLink} transition-transform duration-200 hover:-translate-x-0.5 cursor-pointer`}
               >
-                <ArrowLeft size={19} />
+                <ArrowLeft size={15} />
+                <span>Back to Home</span>
               </button>
             </div>
           </main>
         )}
 
         {/* ========================================================== */}
-        {/* VIEW 3: ABOUT PAGE                                         */}
+        {/* VIEW 5: ABOUT PAGE                                         */}
         {/* ========================================================== */}
         {currentView === 'about' && (
-          <main className="pb-6 sm:pb-8 pt-5 sm:pt-7 px-[22px] sm:px-8 text-left">
-            <h1 className={`text-[24px] sm:text-[28px] md:text-[30px] font-bold tracking-tight ${themeClasses.headline} mb-5 sm:mb-7`}>
+          <main className="py-10 sm:py-14 px-5 sm:px-8 text-left animate-fade-up">
+            <h1 className={`font-heading text-[28px] sm:text-[34px] font-extrabold tracking-[-0.03em] ${themeClasses.headline} mb-7 sm:mb-9`}>
               About
             </h1>
 
-            {/* Responsive Editorial Layout: Stacked on Mobile (Image Top, Text Below), Side-by-Side on Desktop */}
-            <div className="flex flex-col sm:flex-row items-start gap-5 sm:gap-7 md:gap-8">
-              {/* Portrait Photograph: Exactly aligns width with the text content below on mobile */}
-              <div className="w-full sm:w-auto shrink-0 max-w-[560px] sm:max-w-none">
-                <img
-                  src={PROFILE.avatar}
-                  alt={PROFILE.name}
-                  className="w-full sm:w-[220px] md:w-[250px] aspect-[4/5] sm:aspect-[3/4] object-cover rounded-xl select-none shadow-sm"
-                />
+            {/* Editorial Portrait + Biography */}
+            <div className="flex flex-col sm:flex-row items-start gap-7 sm:gap-9">
+              {/* Portrait Frame */}
+              <div className="w-full sm:w-auto shrink-0 max-w-[360px] sm:max-w-none">
+                <div
+                  className={`rounded-2xl p-[3px] ${
+                    isPaper
+                      ? 'bg-gradient-to-b from-zinc-200 to-zinc-300/60'
+                      : 'bg-gradient-to-b from-white/15 via-white/[0.05] to-transparent'
+                  }`}
+                >
+                  <img
+                    src={PROFILE.avatar}
+                    alt={PROFILE.name}
+                    className={`w-full sm:w-[225px] md:w-[250px] aspect-[4/5] sm:aspect-[3/4] object-cover object-top rounded-[13px] select-none ${themeClasses.avatarRing}`}
+                  />
+                </div>
               </div>
 
-              {/* About Text Details with average readable typography */}
-              <div className={`w-full flex-1 min-w-0 max-w-[560px] space-y-3.5 sm:space-y-4 text-[15px] sm:text-[16px] leading-[1.75] font-mono ${themeClasses.desc}`}>
-                <p>
+              {/* Bio Copy */}
+              <div className={`w-full flex-1 min-w-0 space-y-4 text-[15px] sm:text-[16px] leading-[1.75] ${themeClasses.desc}`}>
+                <p className={`font-medium text-[16px] sm:text-[17px] ${themeClasses.headline}`}>
                   Backend AI Engineer focused on building intelligent applications and reliable backend systems.
                 </p>
                 <p>
@@ -1334,136 +1713,131 @@ export default function Portfolio() {
                 <p>
                   I'm continuously learning and working across backend development, AI engineering, and modern software architecture.
                 </p>
-                <p className="pt-1">
-                  <strong className={`font-semibold ${themeClasses.headline}`}>Technical Interests:</strong>{' '}
-                  Backend Engineering, Artificial Intelligence, Machine Learning, LLM Applications, and Agentic AI.
-                </p>
 
-                {/* Education Section separated with a line */}
-                <div className={`pt-3 sm:pt-4 border-t ${themeClasses.borderMuted} space-y-1`}>
-                  <div className={`text-[13px] sm:text-[14px] ${themeClasses.accentText} font-semibold uppercase tracking-wider`}>
-                    Education
+                <div className={`pt-2`}>
+                  <p>
+                    <strong className={`font-semibold ${themeClasses.headline}`}>Technical Interests:</strong>{' '}
+                    Backend Engineering, Artificial Intelligence, Machine Learning, LLM Applications, and Agentic AI.
+                  </p>
+                </div>
+
+                {/* Education Card Row */}
+                <div className={`mt-2 pt-5 border-t ${themeClasses.borderMuted}`}>
+                  <div className={`flex items-center gap-2 text-[11.5px] font-mono uppercase tracking-[0.12em] font-semibold ${themeClasses.accentText} mb-2`}>
+                    <GraduationCap size={14} />
+                    <span>Education</span>
                   </div>
-                  <div className={`text-[15px] sm:text-[16px] ${themeClasses.desc}`}>
-                    <p>Bachelor of Science in Computer Science</p>
-                  </div>
+                  <p className={`text-[15px] sm:text-[16px] font-medium ${themeClasses.headline}`}>
+                    Bachelor of Science in Computer Science
+                  </p>
                 </div>
               </div>
             </div>
 
             {/* GitHub Activity Section */}
-            <div className={`mt-8 sm:mt-10 pt-6 sm:pt-8 border-t ${themeClasses.borderMuted}`}>
-              <h2 className={`text-[16px] sm:text-[18px] font-semibold ${themeClasses.headline} mb-4`}>
-                GitHub Activity
-              </h2>
-
-              <div className="github-calendar-responsive w-full overflow-hidden">
-                <GitHubCalendar
-                  username={PROFILE.githubUsername} /* <-- PUT YOUR GITHUB USERNAME HERE (defined in PROFILE.githubUsername) */
-                  colorScheme={theme === 'paper' ? 'light' : 'dark'}
-                  fontSize={12}
-                  blockSize={12}
-                  blockMargin={3}
-                  showTotalCount={false}
-                  showColorLegend={false}
-                />
-              </div>
-            </div>
-
-            {/* Let's Build Something */}
-            <div className={`mt-8 sm:mt-10 pt-6 sm:pt-8 border-t ${themeClasses.borderMuted} space-y-3`}>
-              <h2 className={`text-[16px] sm:text-[18px] font-semibold ${themeClasses.headline}`}>
-                Let's Build Something
-              </h2>
-              <p className={`text-[15px] sm:text-[16px] leading-[1.75] ${themeClasses.desc} max-w-[620px]`}>
-                Looking for an AI Backend Engineer to architect low-latency inference pipelines, build custom RAG architectures, or audit AI backend systems? Drop me an inquiry.
-              </p>
-              <div className="pt-1">
-                <a
-                  href="/work"
-                  className={`inline-flex items-center gap-1 text-[15px] sm:text-[16px] ${themeClasses.accentLink}`}
-                >
-                  <span>Freelance Services</span>
-                  <ArrowUpRight size={15} />
-                </a>
-              </div>
-            </div>
-
-            {/* © 2026 Mubashir Riaz AI Backend Engineer + Socials on right */}
-            <div className={`mt-8 sm:mt-10 pt-6 sm:pt-8 border-t ${themeClasses.borderMuted} flex flex-wrap items-center justify-between gap-3 text-[13.5px] sm:text-[14.5px] font-mono ${themeClasses.footer}`}>
-              <span>&copy; {new Date().getFullYear()} {PROFILE.name} AI Backend Engineer</span>
-
-              {/* Social Icons on the right side */}
-              <div className="flex items-center gap-3">
-                {/* GitHub */}
+            <section className={`mt-12 sm:mt-14 pt-10 border-t ${themeClasses.border}`}>
+              <div className="flex items-center justify-between gap-4 mb-5">
+                <h2 className={`font-heading text-[20px] sm:text-[22px] font-bold tracking-[-0.02em] ${themeClasses.headline}`}>
+                  GitHub Activity
+                </h2>
                 <a
                   href={PROFILE.github}
                   target="_blank"
                   rel="noreferrer"
-                  className={`group inline-flex items-center justify-center transition-colors duration-200 cursor-pointer ${themeClasses.socialIcon}`}
-                  title="GitHub Profile"
-                  aria-label="GitHub"
+                  className={`inline-flex items-center gap-1.5 text-[12.5px] font-mono ${themeClasses.accentLink}`}
                 >
-                  <GithubIcon
-                    size={17}
-                    className="w-[17px] h-[17px] transition-transform duration-300 ease-out origin-center group-hover:rotate-6"
-                    strokeWidth={2}
-                  />
-                </a>
-
-                {/* LinkedIn */}
-                <a
-                  href={PROFILE.linkedin}
-                  target="_blank"
-                  rel="noreferrer"
-                  className={`group inline-flex items-center justify-center transition-colors duration-200 cursor-pointer ${themeClasses.socialIcon}`}
-                  title="LinkedIn Profile"
-                  aria-label="LinkedIn"
-                >
-                  <LinkedinIcon
-                    size={17}
-                    className="w-[17px] h-[17px] transition-transform duration-300 ease-out origin-center group-hover:rotate-6"
-                    strokeWidth={2}
-                  />
-                </a>
-
-                {/* Email */}
-                <a
-                  href={`mailto:${PROFILE.email}`}
-                  className={`group inline-flex items-center justify-center transition-colors duration-200 cursor-pointer ${themeClasses.socialIcon}`}
-                  title={`Send email to ${PROFILE.email}`}
-                  aria-label="Email"
-                >
-                  <Mail
-                    size={17}
-                    className="w-[17px] h-[17px] transition-transform duration-300 ease-out origin-center group-hover:rotate-6"
-                    strokeWidth={2}
-                  />
+                  <span>@{PROFILE.githubUsername}</span>
+                  <ArrowUpRight size={13} />
                 </a>
               </div>
-            </div>
+
+              <div className={`rounded-2xl border p-4 sm:p-6 ${themeClasses.cardBg}`}>
+                <div className="github-calendar-responsive w-full overflow-hidden">
+                  <GitHubCalendar
+                    username={PROFILE.githubUsername}
+                    colorScheme={isPaper ? 'light' : 'dark'}
+                    theme={calendarTheme}
+                    fontSize={12}
+                    blockSize={12}
+                    blockMargin={3}
+                    showTotalCount={false}
+                    showColorLegend={false}
+                  />
+                </div>
+              </div>
+            </section>
+
+            {/* Let's Build Something CTA Card */}
+            <section className="mt-10 sm:mt-12">
+              <div className={`rounded-2xl border p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6 ${themeClasses.cardBg}`}>
+                <div className="space-y-2.5 max-w-[560px]">
+                  <h2 className={`font-heading text-[20px] sm:text-[22px] font-bold tracking-[-0.02em] ${themeClasses.headline}`}>
+                    Let's Build Something
+                  </h2>
+                  <p className={`text-[14.5px] sm:text-[15.5px] leading-[1.7] ${themeClasses.desc}`}>
+                    Looking for an AI Backend Engineer to architect low-latency inference pipelines, build custom RAG architectures, or audit AI backend systems? Drop me an inquiry.
+                  </p>
+                </div>
+
+                <a
+                  href={`mailto:${PROFILE.email}`}
+                  title={`Send email to ${PROFILE.email}`}
+                  className={`inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-[13.5px] shrink-0 transition-all duration-150 cursor-pointer ${themeClasses.primaryBtn}`}
+                >
+                  <Mail size={15} />
+                  <span>Contact Me</span>
+                </a>
+              </div>
+            </section>
           </main>
         )}
-
-        {/* ---------------------------------------------------------- */}
-        {/* FOOTER (CLEAN RETRO MONOSPACE)                             */}
-        {/* ---------------------------------------------------------- */}
-        {currentView !== 'about' && (
-          <>
-            <div className="px-[22px] sm:px-8">
-              <div
-                className={`border-t ${themeClasses.border}`}
-                style={{ borderTopWidth: '1px' }}
-              />
-            </div>
-            <footer className={`py-6 sm:py-8 px-[22px] sm:px-8 text-center text-[13px] sm:text-[14px] font-mono ${themeClasses.footer}`}>
-              <p>
-                &copy; {new Date().getFullYear()} {PROFILE.name}
-              </p>
-            </footer>
-          </>
-        )}
       </div>
+
+      {/* ------------------------------------------------------------ */}
+      {/* UNIFIED EDITORIAL FOOTER                                     */}
+      {/* ------------------------------------------------------------ */}
+      <footer className="w-full max-w-[900px] mx-auto px-5 sm:px-8 mt-6">
+        <div className={`border-t ${themeClasses.border} py-7 sm:py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-[13px] font-mono ${themeClasses.footer}`}>
+          <p className="text-center sm:text-left">
+            {currentView === 'about'
+              ? `© ${new Date().getFullYear()} ${PROFILE.name} AI Backend Engineer`
+              : `© ${new Date().getFullYear()} ${PROFILE.name}`}
+          </p>
+
+          <div className="flex items-center gap-3.5">
+            <a
+              href={PROFILE.github}
+              target="_blank"
+              rel="noreferrer"
+              className={`inline-flex items-center justify-center transition-colors duration-200 cursor-pointer ${themeClasses.socialIconSubtle}`}
+              title="GitHub Profile"
+              aria-label="GitHub"
+            >
+              <GithubIcon size={17} className="w-[17px] h-[17px]" />
+            </a>
+
+            <a
+              href={PROFILE.linkedin}
+              target="_blank"
+              rel="noreferrer"
+              className={`inline-flex items-center justify-center transition-colors duration-200 cursor-pointer ${themeClasses.socialIconSubtle}`}
+              title="LinkedIn Profile"
+              aria-label="LinkedIn"
+            >
+              <LinkedinIcon size={17} className="w-[17px] h-[17px]" />
+            </a>
+
+            <a
+              href={`mailto:${PROFILE.email}`}
+              className={`inline-flex items-center justify-center transition-colors duration-200 cursor-pointer ${themeClasses.socialIconSubtle}`}
+              title={`Send email to ${PROFILE.email}`}
+              aria-label="Email"
+            >
+              <Mail size={17} className="w-[17px] h-[17px]" strokeWidth={1.9} />
+            </a>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }
